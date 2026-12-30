@@ -19,6 +19,8 @@ import com.marquee.repository.SqliteScreeningRepository;
 import com.marquee.service.FilmService;
 import com.marquee.service.GenreService;
 import com.marquee.service.ScreeningService;
+import com.marquee.web.HomeHandler;
+import com.marquee.web.TemplateRenderer;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.net.URI;
@@ -65,17 +67,26 @@ class ApiIntegrationTest {
         RecordingLogger logger = new RecordingLogger();
         Router router = new Router(logger);
 
-        new FilmHandler(
-                new FilmService(filmRepository, genreRepository, logger)
+        FilmService filmService =
+                new FilmService(filmRepository, genreRepository, logger);
+
+        GenreService genreService =
+                new GenreService(genreRepository, logger);
+
+        ScreeningService screeningService =
+                new ScreeningService(screeningRepository, filmRepository, logger);
+
+        new HomeHandler(
+                filmService,
+                screeningService,
+                new TemplateRenderer()
         ).registerRoutes(router);
 
-        new GenreHandler(
-                new GenreService(genreRepository, logger)
-        ).registerRoutes(router);
+        new FilmHandler(filmService).registerRoutes(router);
 
-        new ScreeningHandler(
-                new ScreeningService(screeningRepository, filmRepository, logger)
-        ).registerRoutes(router);
+        new GenreHandler(genreService).registerRoutes(router);
+
+        new ScreeningHandler(screeningService).registerRoutes(router);
 
         server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
         server.createContext("/", router);
@@ -89,6 +100,108 @@ class ApiIntegrationTest {
     @AfterEach
     void stopApi() {
         server.stop(0);
+    }
+
+    @Test
+    void homepageDisplaysEmptyStatesAndNavigation() throws Exception {
+        HttpResponse<String> response = send("GET", "/", null);
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.headers().firstValue("Content-Type").orElse("")
+                .contains("text/html"));
+
+        assertTrue(response.body().contains("Welcome to Encore"));
+        assertTrue(response.body().contains("No films are available"));
+        assertTrue(response.body().contains("No screenings are available"));
+
+        assertTrue(response.body().contains("href=\"/\""));
+        assertTrue(response.body().contains("href=\"/films\""));
+        assertTrue(response.body().contains("href=\"/screenings\""));
+    }
+
+    @Test
+    void homepageDisplaysFilmsAndScreenings() throws Exception {
+        HttpResponse<String> createdFilm = send(
+                "POST",
+                "/films",
+                "{\"title\":\"Homepage integration film\",\"year\":2024}"
+        );
+
+        assertEquals(201, createdFilm.statusCode());
+
+        long filmId = JsonParser.parseString(createdFilm.body())
+                .getAsJsonObject()
+                .get("film_id")
+                .getAsLong();
+
+        HttpResponse<String> createdScreening = send(
+                "POST",
+                "/screenings",
+                "{\"film_id\":" + filmId
+                        + ",\"venue\":\"Homepage Cinema\","
+                        + "\"screening_time\":\"2026-12-30T19:00:00Z\"}"
+        );
+
+        assertEquals(201, createdScreening.statusCode());
+
+        long screeningId = JsonParser.parseString(createdScreening.body())
+                .getAsJsonObject()
+                .get("screening_id")
+                .getAsLong();
+
+        HttpResponse<String> response = send("GET", "/", null);
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("Homepage integration film"));
+        assertTrue(response.body().contains("2024"));
+        assertTrue(response.body().contains("Homepage Cinema"));
+        assertTrue(response.body().contains("2026-12-30T19:00:00Z"));
+
+        assertTrue(response.body().contains("/films/" + filmId));
+        assertTrue(response.body().contains("/screenings/" + screeningId));
+    }
+
+    @Test
+    void homepageDisplaysAtMostEightFilmsAndScreenings() throws Exception {
+        for (int i = 1; i <= 9; i++) {
+            HttpResponse<String> film = send(
+                    "POST",
+                    "/films",
+                    "{\"title\":\"Homepage film " + i + "\",\"year\":2024}"
+            );
+
+            assertEquals(201, film.statusCode());
+
+            long filmId = JsonParser.parseString(film.body())
+                    .getAsJsonObject()
+                    .get("film_id")
+                    .getAsLong();
+
+            HttpResponse<String> screening = send(
+                    "POST",
+                    "/screenings",
+                    "{\"film_id\":" + filmId
+                            + ",\"venue\":\"Homepage venue " + i + "\","
+                            + "\"screening_time\":\"2026-12-30T19:00:00Z\"}"
+            );
+
+            assertEquals(201, screening.statusCode());
+        }
+
+        HttpResponse<String> response = send("GET", "/", null);
+
+        assertEquals(200, response.statusCode());
+
+        // Each film is displayed once in the film catalogue and once
+        // as the associated film name in its screening card.
+        int displayedFilmNames =
+                response.body().split("Homepage film ", -1).length - 1;
+
+        int displayedVenues =
+                response.body().split("Homepage venue ", -1).length - 1;
+
+        assertEquals(16, displayedFilmNames);
+        assertEquals(8, displayedVenues);
     }
 
     @Test
@@ -965,8 +1078,7 @@ class ApiIntegrationTest {
             String method,
             String path,
             String body,
-            String accept
-    ) throws Exception {
+            String accept) throws Exception {
 
         HttpRequest.Builder builder =
                 HttpRequest.newBuilder(baseUri.resolve(path))
