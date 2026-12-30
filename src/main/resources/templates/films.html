@@ -24,7 +24,7 @@
 
             <div class="film-card-content">
                 <h2>
-                    <a th:href="@{/films/{filmId}(filmId=${film.filmId})}"
+                    <a th:href="${'/films/' + film.filmId}"
                        th:text="${film.title}">
                         Film title
                     </a>
