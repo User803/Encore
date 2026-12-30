@@ -164,6 +164,150 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void returnsHtmlWithFilmDetailsAndGenres() throws Exception {
+        HttpResponse<String> genreResponse =
+                send("POST", "/genres", "{\"name\":\"Drama\"}");
+
+        assertEquals(201, genreResponse.statusCode());
+
+        long genreId = JsonParser.parseString(genreResponse.body())
+                .getAsJsonObject()
+                .get("genre_id")
+                .getAsLong();
+
+        HttpResponse<String> created = send(
+                "POST",
+                "/films",
+                "{\"title\":\"HTML detail film\",\"year\":2024,"
+                        + "\"description\":\"A film about testing.\"}"
+        );
+
+        assertEquals(201, created.statusCode());
+
+        long filmId = JsonParser.parseString(created.body())
+                .getAsJsonObject()
+                .get("film_id")
+                .getAsLong();
+
+        assertEquals(
+                201,
+                send(
+                        "POST",
+                        "/films/" + filmId + "/genres",
+                        "{\"genre_id\":" + genreId + "}"
+                ).statusCode()
+        );
+
+        HttpResponse<String> response =
+                sendWithAccept("GET", "/films/" + filmId, null, "text/html");
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.headers().firstValue("Content-Type").orElse("")
+                .contains("text/html"));
+
+        assertTrue(response.body().contains("HTML detail film"));
+        assertTrue(response.body().contains("2024"));
+        assertTrue(response.body().contains("A film about testing."));
+        assertTrue(response.body().contains("Drama"));
+    }
+
+    @Test
+    void returnsHtmlWhenFilmHasNoDescriptionOrGenres() throws Exception {
+        HttpResponse<String> created = send(
+                "POST",
+                "/films",
+                "{\"title\":\"Film without details\",\"year\":2023}"
+        );
+
+        long filmId = JsonParser.parseString(created.body())
+                .getAsJsonObject()
+                .get("film_id")
+                .getAsLong();
+
+        HttpResponse<String> response =
+                sendWithAccept("GET", "/films/" + filmId, null, "text/html");
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("Film without details"));
+        assertTrue(response.body().contains("No description is available"));
+        assertTrue(response.body().contains("No genres have been assigned"));
+    }
+
+    @Test
+    void returnsJsonWhenJsonIsRequestedForFilmDetails() throws Exception {
+        HttpResponse<String> created = send(
+                "POST",
+                "/films",
+                "{\"title\":\"JSON detail film\",\"year\":2022}"
+        );
+
+        long filmId = JsonParser.parseString(created.body())
+                .getAsJsonObject()
+                .get("film_id")
+                .getAsLong();
+
+        HttpResponse<String> response =
+                sendWithAccept("GET", "/films/" + filmId, null, "application/json");
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.headers().firstValue("Content-Type").orElse("")
+                .contains("application/json"));
+
+        JsonObject film = JsonParser.parseString(response.body()).getAsJsonObject();
+
+        assertEquals("JSON detail film", film.get("title").getAsString());
+        assertEquals(2022, film.get("year").getAsInt());
+    }
+
+    @Test
+    void returnsJsonByDefaultForFilmDetails() throws Exception {
+        HttpResponse<String> created = send(
+                "POST",
+                "/films",
+                "{\"title\":\"Default representation film\",\"year\":2021}"
+        );
+
+        long filmId = JsonParser.parseString(created.body())
+                .getAsJsonObject()
+                .get("film_id")
+                .getAsLong();
+
+        HttpResponse<String> response =
+                send("GET", "/films/" + filmId, null);
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.headers().firstValue("Content-Type").orElse("")
+                .contains("application/json"));
+
+        assertEquals(
+                "Default representation film",
+                JsonParser.parseString(response.body())
+                        .getAsJsonObject()
+                        .get("title")
+                        .getAsString()
+        );
+    }
+
+    @Test
+    void returnsNotAcceptableForUnsupportedFilmDetailRepresentation() throws Exception {
+        HttpResponse<String> created = send(
+                "POST",
+                "/films",
+                "{\"title\":\"Unsupported format film\",\"year\":2020}"
+        );
+
+        long filmId = JsonParser.parseString(created.body())
+                .getAsJsonObject()
+                .get("film_id")
+                .getAsLong();
+
+        HttpResponse<String> response =
+                sendWithAccept("GET", "/films/" + filmId, null, "image/png");
+
+        assertEquals(406, response.statusCode());
+    }
+
+    @Test
     void createsAndReadsFilmWithServerOwnedValues() throws Exception {
         HttpResponse<String> genreResponse =
                 send("POST", "/genres", "{\"name\":\"Film creation genre\"}");
@@ -201,6 +345,18 @@ class ApiIntegrationTest {
                         .get("title")
                         .getAsString()
         );
+    }
+
+    @Test
+    void missingFilmReturnsNotFoundForHtmlAndJsonRequests() throws Exception {
+        HttpResponse<String> htmlResponse =
+                sendWithAccept("GET", "/films/999999", null, "text/html");
+
+        HttpResponse<String> jsonResponse =
+                sendWithAccept("GET", "/films/999999", null, "application/json");
+
+        assertEquals(404, htmlResponse.statusCode());
+        assertEquals(404, jsonResponse.statusCode());
     }
 
     @Test
