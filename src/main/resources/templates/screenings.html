@@ -11,7 +11,7 @@
 
     <div class="page-heading">
       <h1>Explore screenings</h1>
-      <p>Find upcoming film screenings and where they're showing.</p>
+      <p>Find film screenings and where they're showing.</p>
     </div>
 
     <section class="screening-catalogue" aria-label="Screening catalogue">
@@ -20,9 +20,21 @@
         No screenings found. Check back later for upcoming events.
       </p>
 
-      <article class="screening-card" th:each="screening : ${screenings}">
+      <article class="screening-card"
+               th:each="screening : ${screenings}">
+
+        <a class="screening-card-image-link"
+           th:href="${'/screenings/' + screening.screeningId}"
+           tabindex="-1"
+           aria-hidden="true">
+          <img class="screening-card-image"
+               th:src="${'/images/image' + screening.filmId + '.jpg'}"
+               alt=""
+               loading="lazy">
+        </a>
 
         <div class="screening-card-content">
+
           <h2>
             <a th:href="${'/screenings/' + screening.screeningId}"
                th:text="${screening.filmTitle}">
@@ -59,7 +71,15 @@
 
     <section class="screening-details" aria-label="Screening details">
 
+      <div class="screening-detail-poster">
+        <img class="screening-detail-image"
+             th:src="${'/images/image' + screening.filmId + '.jpg'}"
+             th:alt="${screening.filmTitle}"
+             loading="lazy">
+      </div>
+
       <div class="screening-information">
+
         <h2>Screening information</h2>
 
         <p>
@@ -76,6 +96,7 @@
            th:href="${'/films/' + screening.filmId}">
           View film details
         </a>
+
       </div>
 
     </section>

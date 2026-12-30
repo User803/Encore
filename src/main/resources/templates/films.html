@@ -25,6 +25,16 @@
 
             <article class="film-card" th:each="film : ${films}">
 
+                <a class="film-card-image-link"
+                   th:href="${'/films/' + film.filmId}"
+                   tabindex="-1"
+                   aria-hidden="true">
+                    <img class="film-card-image"
+                         th:src="${'/images/image' + film.filmId + '.jpg'}"
+                         alt=""
+                         loading="lazy">
+                </a>
+
                 <div class="film-card-content">
                     <h2>
                         <a th:href="${'/films/' + film.filmId}"
@@ -65,6 +75,13 @@
         </div>
 
         <section class="film-details" aria-label="Film details">
+
+            <div class="film-poster">
+                <img class="film-detail-image"
+                     th:src="${'/images/image' + film.filmId + '.jpg'}"
+                     th:alt="${film.title}"
+                     loading="lazy">
+            </div>
 
             <div class="film-description">
                 <h2>About this film</h2>

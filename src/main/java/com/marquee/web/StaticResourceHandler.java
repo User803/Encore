@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpHandler;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Locale;
 import java.util.Map;
 
 public final class StaticResourceHandler implements HttpHandler {
@@ -35,13 +36,14 @@ public final class StaticResourceHandler implements HttpHandler {
 
         String path = exchange.getRequestURI().getPath();
 
-        String resourcePath = RESOURCE_DIRECTORY + path.substring("/".length());
-
         if (path.contains("..") || path.contains("\\")) {
             exchange.sendResponseHeaders(404, -1);
             exchange.close();
             return;
         }
+
+        String resourcePath =
+                RESOURCE_DIRECTORY + path.substring("/".length());
 
         try (InputStream resource = getClass()
                 .getClassLoader()
@@ -89,7 +91,7 @@ public final class StaticResourceHandler implements HttpHandler {
 
         String extension = resourcePath
                 .substring(extensionIndex + 1)
-                .toLowerCase();
+                .toLowerCase(Locale.ROOT);
 
         return CONTENT_TYPES.getOrDefault(
                 extension,

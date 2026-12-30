@@ -118,9 +118,24 @@ a {
 
 .film-details {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(200px, 1fr);
-    gap: 2rem;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr);
+    gap: 1.5rem;
     margin-top: 2rem;
+}
+
+.film-poster {
+    grid-row: span 2;
+    overflow: hidden;
+    border-radius: 8px;
+    background-color: var(--color-primary);
+}
+
+.film-detail-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 420px;
+    object-fit: cover;
 }
 
 .film-description,
@@ -149,10 +164,14 @@ a {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     gap: 1.25rem;
+    align-items: stretch;
 }
 
 .film-card {
-    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
     background-color: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: 8px;
@@ -164,8 +183,35 @@ a {
     box-shadow: 0 5px 16px rgb(0 0 0 / 8%);
 }
 
+.film-card-image-link {
+    display: block;
+    width: 100%;
+    height: 240px;
+    overflow: hidden;
+    background-color: var(--color-primary);
+}
+
+.film-card-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+
+.film-card:hover .film-card-image {
+    transform: scale(1.04);
+}
+
+.film-card-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 1.5rem;
+}
+
 .film-card h2 {
-    margin-top: 0;
+    margin: 0 0 0.75rem;
     font-size: 1.2rem;
 }
 
@@ -209,7 +255,11 @@ a {
 }
 
 .screening-card {
-    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    padding: 0;
     background-color: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: 8px;
@@ -219,6 +269,33 @@ a {
 .screening-card:hover {
     transform: translateY(-3px);
     box-shadow: 0 5px 16px rgb(0 0 0 / 8%);
+}
+
+.screening-card-image-link {
+    display: block;
+    width: 100%;
+    height: 240px;
+    overflow: hidden;
+    background-color: var(--color-primary);
+}
+
+.screening-card-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+
+.screening-card:hover .screening-card-image {
+    transform: scale(1.04);
+}
+
+.screening-card-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 1.5rem;
 }
 
 .screening-card h2 {
@@ -248,8 +325,24 @@ a {
 /* Screening detail page */
 
 .screening-details {
-    max-width: 720px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr);
+    gap: 1.5rem;
     margin-top: 2rem;
+}
+
+.screening-detail-poster {
+    overflow: hidden;
+    border-radius: 8px;
+    background-color: var(--color-primary);
+}
+
+.screening-detail-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 360px;
+    object-fit: cover;
 }
 
 .screening-information {
@@ -273,10 +366,27 @@ a {
     margin-top: 1rem;
 }
 
+/* Responsive layouts */
+
 @media (max-width: 640px) {
-    .film-details {
+    .film-details,
+    .screening-details {
         grid-template-columns: 1fr;
         gap: 1rem;
+    }
+
+    .film-poster {
+        grid-row: auto;
+    }
+
+    .film-detail-image {
+        min-height: 0;
+        height: 360px;
+    }
+
+    .screening-detail-image {
+        min-height: 0;
+        height: 360px;
     }
 }
 

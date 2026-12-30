@@ -202,6 +202,7 @@ public final class Main {
         );
 
         server.createContext("/css/", new StaticResourceHandler());
+        server.createContext("/images/", new StaticResourceHandler());
         server.createContext("/", new RequestLoggingHandler(log, router));
 
         server.setExecutor(executor);
