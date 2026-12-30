@@ -134,7 +134,7 @@ public final class ScreeningHandler {
                     "screening", screening
             );
 
-            String html = templateRenderer.render("screening-details", variables);
+            String html = templateRenderer.render("screenings", variables);
             Responses.html(exchange, 200, html);
             return;
         }

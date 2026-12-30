@@ -6,40 +6,79 @@
 <body>
 <section th:fragment="content">
 
-  <div class="page-heading">
-    <h1>Explore screenings</h1>
-    <p>Find upcoming film screenings and where they're showing.</p>
-  </div>
+  <!-- Screening catalogue -->
+  <section th:if="${screening == null}">
 
-  <section class="screening-catalogue" aria-label="Screening catalogue">
+    <div class="page-heading">
+      <h1>Explore screenings</h1>
+      <p>Find upcoming film screenings and where they're showing.</p>
+    </div>
 
-    <p th:if="${#lists.isEmpty(screenings)}" class="empty-state">
-      No screenings found. Check back later for upcoming events.
-    </p>
+    <section class="screening-catalogue" aria-label="Screening catalogue">
 
-    <article class="screening-card" th:each="screening : ${screenings}">
+      <p th:if="${#lists.isEmpty(screenings)}" class="empty-state">
+        No screenings found. Check back later for upcoming events.
+      </p>
 
-      <div class="screening-card-content">
-        <h2>
-          <a th:href="${'/screenings/' + screening.screeningId}"
-             th:text="${screening.filmTitle}">
-            Film title
-          </a>
-        </h2>
+      <article class="screening-card" th:each="screening : ${screenings}">
 
-        <p class="screening-venue"
-           th:text="${screening.venue}">
-          Venue
+        <div class="screening-card-content">
+          <h2>
+            <a th:href="${'/screenings/' + screening.screeningId}"
+               th:text="${screening.filmTitle}">
+              Film title
+            </a>
+          </h2>
+
+          <p class="screening-venue"
+             th:text="${screening.venue}">
+            Venue
+          </p>
+
+          <p class="screening-time"
+             th:text="${screening.screeningTime}">
+            Screening time
+          </p>
+
+        </div>
+
+      </article>
+
+    </section>
+
+  </section>
+
+  <!-- Individual screening -->
+  <section th:if="${screening != null}">
+
+    <div class="page-heading">
+      <a class="back-link" href="/screenings">&larr; Back to screenings</a>
+
+      <h1 th:text="${screening.filmTitle}">Film title</h1>
+    </div>
+
+    <section class="screening-details" aria-label="Screening details">
+
+      <div class="screening-information">
+        <h2>Screening information</h2>
+
+        <p>
+          <strong>Venue:</strong>
+          <span th:text="${screening.venue}">Venue</span>
         </p>
 
-        <p class="screening-time"
-           th:text="${screening.screeningTime}">
-          Screening time
+        <p>
+          <strong>Date and time:</strong>
+          <span th:text="${screening.screeningTime}">Screening time</span>
         </p>
 
+        <a class="film-link"
+           th:href="${'/films/' + screening.filmId}">
+          View film details
+        </a>
       </div>
 
-    </article>
+    </section>
 
   </section>
 

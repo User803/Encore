@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/** HTTP endpoints for films; validation and decisions are delegated to FilmService. */
+// HTTP endpoints for films; validation and decisions are delegated to FilmService. */
 public final class FilmHandler {
     private static final int DEFAULT_PAGE = 1;
     private static final int DEFAULT_PER_PAGE = 10;
@@ -140,7 +140,7 @@ public final class FilmHandler {
                     "film", film
             );
 
-            String html = templateRenderer.render("film-details", variables);
+            String html = templateRenderer.render("films", variables);
             Responses.html(exchange, 200, html);
             return;
         }

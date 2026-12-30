@@ -6,47 +6,96 @@
 <body>
 <section th:fragment="content">
 
-    <div class="page-heading">
-        <h1>Explore films</h1>
-        <p>Discover films and explore the catalogue.</p>
-    </div>
+    <!-- Film catalogue -->
+    <section th:if="${film == null}">
 
-    <div th:replace="~{fragments/messages :: errorMessage(${errorMessage})}">
-    </div>
+        <div class="page-heading">
+            <h1>Explore films</h1>
+            <p>Discover films and explore the catalogue.</p>
+        </div>
 
-    <section class="film-catalogue" aria-label="Film catalogue">
+        <div th:replace="~{fragments/messages :: errorMessage(${errorMessage})}">
+        </div>
 
-        <p th:if="${#lists.isEmpty(films)}" class="empty-state">
-            No films found. Check back later for new additions.
-        </p>
+        <section class="film-catalogue" aria-label="Film catalogue">
 
-        <article class="film-card" th:each="film : ${films}">
+            <p th:if="${#lists.isEmpty(films)}" class="empty-state">
+                No films found. Check back later for new additions.
+            </p>
 
-            <div class="film-card-content">
-                <h2>
-                    <a th:href="${'/films/' + film.filmId}"
-                       th:text="${film.title}">
-                        Film title
-                    </a>
-                </h2>
+            <article class="film-card" th:each="film : ${films}">
 
-                <p class="film-year" th:text="${film.year}">
-                    Release year
+                <div class="film-card-content">
+                    <h2>
+                        <a th:href="${'/films/' + film.filmId}"
+                           th:text="${film.title}">
+                            Film title
+                        </a>
+                    </h2>
+
+                    <p class="film-year" th:text="${film.year}">
+                        Release year
+                    </p>
+
+                    <div class="film-genres"
+                         th:if="${!#lists.isEmpty(film.genres)}">
+
+                        <span class="genre-tag"
+                              th:each="genre : ${film.genres}"
+                              th:text="${genre.name}">
+                            Genre
+                        </span>
+
+                    </div>
+                </div>
+
+            </article>
+
+        </section>
+
+    </section>
+
+    <!-- Individual film -->
+    <section th:if="${film != null}">
+
+        <div class="page-heading">
+            <a class="back-link" href="/films">&larr; Back to films</a>
+            <h1 th:text="${film.title}">Film title</h1>
+            <p class="film-year" th:text="${film.year}">Release year</p>
+        </div>
+
+        <section class="film-details" aria-label="Film details">
+
+            <div class="film-description">
+                <h2>About this film</h2>
+
+                <p th:if="${film.description != null and !film.description.isBlank()}"
+                   th:text="${film.description}">
+                    Film description
                 </p>
 
-                <div class="film-genres"
-                     th:if="${!#lists.isEmpty(film.genres)}">
+                <p th:if="${film.description == null or film.description.isBlank()}">
+                    No description is available for this film.
+                </p>
+            </div>
 
+            <div class="film-genres-section">
+                <h2>Genres</h2>
+
+                <div class="film-genres" th:if="${!#lists.isEmpty(film.genres)}">
                     <span class="genre-tag"
                           th:each="genre : ${film.genres}"
                           th:text="${genre.name}">
                         Genre
                     </span>
-
                 </div>
+
+                <p th:if="${#lists.isEmpty(film.genres)}">
+                    No genres have been assigned to this film.
+                </p>
             </div>
 
-        </article>
+        </section>
 
     </section>
 

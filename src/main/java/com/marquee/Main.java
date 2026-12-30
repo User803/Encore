@@ -23,10 +23,7 @@ import com.marquee.repository.SqliteScreeningRepository;
 import com.marquee.service.FilmService;
 import com.marquee.service.GenreService;
 import com.marquee.service.ScreeningService;
-import com.marquee.web.ContentNegotiator;
-import com.marquee.web.HtmlErrorRenderer;
-import com.marquee.web.StaticResourceHandler;
-import com.marquee.web.TemplateRenderer;
+import com.marquee.web.*;
 import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
@@ -83,8 +80,7 @@ public final class Main {
             int port,
             Path databasePath,
             Path logFile,
-            PrintStream out
-    ) throws IOException, SQLException {
+            PrintStream out) throws IOException, SQLException {
 
         ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
@@ -138,11 +134,9 @@ public final class Main {
         }
 
         // Replace the bootstrap logger with the database-backed logger.
-        TransactionManager transactionManager =
-                new TransactionManager(databaseManager);
+        TransactionManager transactionManager = new TransactionManager(databaseManager);
 
-        LogRepository logRepository =
-                new SqliteLogRepository(databaseManager, transactionManager);
+        LogRepository logRepository = new SqliteLogRepository(databaseManager, transactionManager);
 
         AppLogger log = new AppLoggerImpl(
                 logFile,
@@ -155,31 +149,24 @@ public final class Main {
         AppLog.upgrade(log);
 
         // Construct repositories and services.
-        FilmRepository filmRepository =
-                new SqliteFilmRepository(databaseManager, transactionManager);
+        FilmRepository filmRepository = new SqliteFilmRepository(databaseManager, transactionManager);
 
-        GenreRepository genreRepository =
-                new SqliteGenreRepository(databaseManager, transactionManager);
+        GenreRepository genreRepository = new SqliteGenreRepository(databaseManager, transactionManager);
 
-        ScreeningRepository screeningRepository =
-                new SqliteScreeningRepository(databaseManager, transactionManager);
+        ScreeningRepository screeningRepository = new SqliteScreeningRepository(databaseManager, transactionManager);
 
-        FilmService filmService =
-                new FilmService(filmRepository, genreRepository, log);
+        FilmService filmService = new FilmService(filmRepository, genreRepository, log);
 
-        GenreService genreService =
-                new GenreService(genreRepository, log);
+        GenreService genreService = new GenreService(genreRepository, log);
 
-        ScreeningService screeningService =
-                new ScreeningService(screeningRepository, filmRepository, log);
+        ScreeningService screeningService = new ScreeningService(screeningRepository, filmRepository, log);
 
         // Construct shared web components.
         ContentNegotiator contentNegotiator = new ContentNegotiator();
 
         TemplateRenderer templateRenderer = new TemplateRenderer();
 
-        HtmlErrorRenderer htmlErrorRenderer =
-                new HtmlErrorRenderer(templateRenderer);
+        HtmlErrorRenderer htmlErrorRenderer = new HtmlErrorRenderer(templateRenderer);
 
         // Register HTTP routes.
         Router router = new Router(
@@ -187,6 +174,12 @@ public final class Main {
                 contentNegotiator,
                 htmlErrorRenderer
         );
+
+        new HomeHandler(
+                filmService,
+                screeningService,
+                templateRenderer
+        ).registerRoutes(router);
 
         new FilmHandler(
                 filmService,

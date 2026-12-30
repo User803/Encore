@@ -141,8 +141,7 @@ public final class ScreeningService {
     public Page<Screening> getScreeningsByDate(
             String date,
             int page,
-            int perPage
-    ) {
+            int perPage) {
 
         LocalDate parsedDate = validateAndParseDate(date);
         validatePagination(page, perPage);
