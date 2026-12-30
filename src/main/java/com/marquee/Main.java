@@ -23,6 +23,7 @@ import com.marquee.repository.SqliteScreeningRepository;
 import com.marquee.service.FilmService;
 import com.marquee.service.GenreService;
 import com.marquee.service.ScreeningService;
+import com.marquee.web.StaticResourceHandler;
 import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
@@ -163,8 +164,10 @@ public final class Main {
         new GenreHandler(genreService).registerRoutes(router);
         new ScreeningHandler(screeningService).registerRoutes(router);
 
-        // Start the HTTP server using the supplied executor.
+        // Register static resources and application routes, then start the HTTP server.
         HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
+
+        server.createContext("/css/", new StaticResourceHandler());
         server.createContext("/", new RequestLoggingHandler(log, router));
         server.setExecutor(executor);
 
