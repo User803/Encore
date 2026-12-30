@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/base :: layout(${pageTitle}, ~{::content})}">
+
+<body>
+<section th:fragment="content">
+
+  <div class="page-heading">
+    <h1>Explore screenings</h1>
+    <p>Find upcoming film screenings and where they're showing.</p>
+  </div>
+
+  <section class="screening-catalogue" aria-label="Screening catalogue">
+
+    <p th:if="${#lists.isEmpty(screenings)}" class="empty-state">
+      No screenings found. Check back later for upcoming events.
+    </p>
+
+    <article class="screening-card" th:each="screening : ${screenings}">
+
+      <div class="screening-card-content">
+        <h2>
+          <a th:href="${'/screenings/' + screening.screeningId}"
+             th:text="${screening.filmTitle}">
+            Film title
+          </a>
+        </h2>
+
+        <p class="screening-venue"
+           th:text="${screening.venue}">
+          Venue
+        </p>
+
+        <p class="screening-time"
+           th:text="${screening.screeningTime}">
+          Screening time
+        </p>
+
+      </div>
+
+    </article>
+
+  </section>
+
+</section>
+</body>
+</html>
