@@ -27,6 +27,8 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.AfterEach;
@@ -35,68 +37,102 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Composition-root tests. They start the real application on an ephemeral port with
- * temporary files, so they never touch port 8080, {@code marquee.db} or {@code marquee.log}.
+ * Composition-root tests. They start the real application on ephemeral ports
+ * with temporary files, so they never touch the default application resources.
  */
 class MainTest {
 
-    private static final Pattern LISTENING = Pattern.compile("Marquee listening on :(\\d+) \\(logs: (.*)\\)");
+    private static final Pattern LISTENING =
+            Pattern.compile("Marquee listening on :(\\d+) \\(logs: (.*)\\)");
 
     @TempDir
     Path temp;
 
     private final List<HttpServer> servers = new ArrayList<>();
+    private final List<ExecutorService> executors = new ArrayList<>();
     private final HttpClient client = HttpClient.newHttpClient();
     private final ByteArrayOutputStream outBytes = new ByteArrayOutputStream();
-    private final PrintStream out = new PrintStream(outBytes, true, StandardCharsets.UTF_8);
+    private final PrintStream out =
+            new PrintStream(outBytes, true, StandardCharsets.UTF_8);
 
     @BeforeEach
     void resetAppLog() {
-        // Main.start installs/upgrades once per process; tests call it repeatedly.
         AppLog.resetForTests();
     }
 
     @AfterEach
     void stopServers() {
-        servers.forEach(server -> server.stop(0));
+        for (HttpServer server : servers) {
+            server.stop(0);
+        }
+
+        for (ExecutorService executor : executors) {
+            executor.close();
+        }
+
         System.clearProperty("marquee.port");
         System.clearProperty("marquee.db.path");
         System.clearProperty("marquee.log.path");
         System.clearProperty("marquee.test.property");
+
+        out.flush();
     }
 
     private HttpServer start(Path db, Path log) throws Exception {
-        HttpServer server = Main.start(0, db, log, out);
+        ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+        executors.add(executor);
+
+        HttpServer server = Main.start(0, db, log, out, executor);
         servers.add(server);
+
         return server;
     }
 
     private HttpResponse<String> get(int port, String path) throws Exception {
-        return client.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).build(),
-                HttpResponse.BodyHandlers.ofString());
+        return client.send(
+                HttpRequest.newBuilder(
+                        URI.create("http://localhost:" + port + path)
+                ).build(),
+                HttpResponse.BodyHandlers.ofString()
+        );
     }
 
-    // --- configuration helpers -------------------------------------------
+    // Configuration helpers
 
     @Test
     void settingPrefersTheEnvironmentVariable() {
         var existing = System.getenv().entrySet().stream().findFirst();
         assumeTrue(existing.isPresent(), "needs at least one environment variable");
+
         System.setProperty("marquee.test.property", "from-property");
 
-        assertEquals(existing.get().getValue(), Main.setting(existing.get().getKey(), "marquee.test.property"));
+        assertEquals(
+                existing.get().getValue(),
+                Main.setting(existing.get().getKey(), "marquee.test.property")
+        );
     }
 
     @Test
     void settingFallsBackToTheSystemProperty() {
         System.setProperty("marquee.test.property", "from-property");
 
-        assertEquals("from-property", Main.setting("MARQUEE_TEST_VARIABLE_THAT_IS_NOT_SET", "marquee.test.property"));
+        assertEquals(
+                "from-property",
+                Main.setting(
+                        "MARQUEE_TEST_VARIABLE_THAT_IS_NOT_SET",
+                        "marquee.test.property"
+                )
+        );
     }
 
     @Test
     void settingIsNullWhenNeitherIsSet() {
-        assertNull(Main.setting("MARQUEE_TEST_VARIABLE_THAT_IS_NOT_SET", "marquee.test.property"));
+        assertNull(
+                Main.setting(
+                        "MARQUEE_TEST_VARIABLE_THAT_IS_NOT_SET",
+                        "marquee.test.property"
+                )
+        );
     }
 
     @Test
@@ -118,7 +154,7 @@ class MainTest {
         assertThrows(NumberFormatException.class, () -> Main.resolvePort("eighty"));
     }
 
-    // --- start ----------------------------------------------------------------
+    // Application startup
 
     @Test
     void startsUnseededServer() throws Exception {
@@ -129,9 +165,11 @@ class MainTest {
         HttpResponse<String> films = get(port, "/films?per_page=1");
 
         assertEquals(200, films.statusCode());
+
         var filmPage = JsonParser.parseString(films.body()).getAsJsonObject();
         assertEquals(0, filmPage.get("total").getAsInt());
         assertTrue(filmPage.getAsJsonArray("films").isEmpty());
+
         awaitLoggedEvent(database, "http.request");
     }
 
@@ -140,9 +178,14 @@ class MainTest {
         Path log = temp.resolve("app.log");
         HttpServer server = start(temp.resolve("app.db"), log);
 
-        Matcher announcement = LISTENING.matcher(outBytes.toString(StandardCharsets.UTF_8).trim());
+        Matcher announcement =
+                LISTENING.matcher(outBytes.toString(StandardCharsets.UTF_8).trim());
+
         assertTrue(announcement.matches(), outBytes.toString(StandardCharsets.UTF_8));
-        assertEquals(server.getAddress().getPort(), Integer.parseInt(announcement.group(1)));
+        assertEquals(
+                server.getAddress().getPort(),
+                Integer.parseInt(announcement.group(1))
+        );
         assertEquals(log.toString(), announcement.group(2));
     }
 
@@ -153,9 +196,17 @@ class MainTest {
 
         String text = Files.readString(log);
         int starting = text.indexOf("\"event\":\"app.starting\"");
-        int initialised = text.indexOf("\"event\":\"db.init.succeeded\",\"db\":\"sqlite\"");
-        int listening = text.indexOf("\"event\":\"app.listening\",\"port\":" + server.getAddress().getPort());
-        assertTrue(starting >= 0 && initialised > starting && listening > initialised, text);
+        int initialised =
+                text.indexOf("\"event\":\"db.init.succeeded\",\"db\":\"sqlite\"");
+        int listening = text.indexOf(
+                "\"event\":\"app.listening\",\"port\":"
+                        + server.getAddress().getPort()
+        );
+
+        assertTrue(
+                starting >= 0 && initialised > starting && listening > initialised,
+                text
+        );
     }
 
     @Test
@@ -167,9 +218,13 @@ class MainTest {
         assertEquals(404, get(port, "/films/999999").statusCode());
 
         List<String> events = loggedEvents(db);
+
         assertTrue(events.contains("app.listening"), events.toString());
         assertTrue(events.contains("film.not_found"), events.toString());
-        assertFalse(events.contains("app.starting"), "bootstrap events predate the log table");
+        assertFalse(
+                events.contains("app.starting"),
+                "bootstrap events predate the log table"
+        );
     }
 
     @Test
@@ -177,11 +232,22 @@ class MainTest {
         Path log = temp.resolve("app.log");
         Path unusableDatabase = Files.createDirectory(temp.resolve("a-directory"));
 
-        assertThrows(SQLException.class, () -> Main.start(0, unusableDatabase, log, out));
+        assertThrows(
+                SQLException.class,
+                () -> Main.start(0, unusableDatabase, log, out)
+        );
 
         String text = Files.readString(log);
-        // The logger records the concrete class, e.g. the driver's SQLiteException (an SQLException).
-        assertTrue(text.contains("\"level\":\"ERROR\",\"event\":\"db.init.failed\",\"db\":\"sqlite\"") && text.matches("(?s).*\"error_type\":\"\\w*SQL\\w*Exception\".*"), text);
+
+        assertTrue(
+                text.contains(
+                        "\"level\":\"ERROR\",\"event\":\"db.init.failed\",\"db\":\"sqlite\""
+                )
+                        && text.matches(
+                        "(?s).*\"error_type\":\"\\w*SQL\\w*Exception\".*"
+                ),
+                text
+        );
         assertFalse(text.contains("app.listening"));
         assertEquals("", outBytes.toString(StandardCharsets.UTF_8));
     }
@@ -191,62 +257,100 @@ class MainTest {
         Path log = temp.resolve("app.log");
         Path regularFile = Files.createFile(temp.resolve("not-a-directory"));
 
-        assertThrows(IOException.class, () -> Main.start(0, regularFile.resolve("app.db"), log, out));
+        assertThrows(
+                IOException.class,
+                () -> Main.start(
+                        0,
+                        regularFile.resolve("app.db"),
+                        log,
+                        out
+                )
+        );
 
         assertTrue(Files.readString(log).contains("\"event\":\"app.starting\""));
         assertEquals("", outBytes.toString(StandardCharsets.UTF_8));
     }
 
-    // --- main ---------------------------------------------------------------
+    // Main entry point
 
     @Test
     void mainStartsTheServerFromSystemProperties() throws Exception {
-        assumeTrue(System.getenv("PORT") == null
+        assumeTrue(
+                System.getenv("PORT") == null
                         && System.getenv("MARQUEE_DB_PATH") == null
                         && System.getenv("MARQUEE_LOG_PATH") == null,
-                "environment variables override the system properties this test sets");
+                "environment variables override the system properties this test sets"
+        );
+
         Path log = temp.resolve("main.log");
+
         System.setProperty("marquee.port", "0");
         System.setProperty("marquee.db.path", temp.resolve("main.db").toString());
         System.setProperty("marquee.log.path", log.toString());
+
         PrintStream originalOut = System.out;
         ByteArrayOutputStream captured = new ByteArrayOutputStream();
-        System.setOut(new PrintStream(captured, true, StandardCharsets.UTF_8));
+
         try {
-            // main() returns while the server keeps running; the shutdown hook stops it when the
-            // test JVM exits. It holds no file open (a connection per request), so the temp
-            // directory can still be removed.
+            System.setOut(new PrintStream(captured, true, StandardCharsets.UTF_8));
+
             Main.main(new String[0]);
+
+            Matcher announcement =
+                    LISTENING.matcher(captured.toString(StandardCharsets.UTF_8).trim());
+
+            assertTrue(
+                    announcement.matches(),
+                    captured.toString(StandardCharsets.UTF_8)
+            );
+
+            int port = Integer.parseInt(announcement.group(1));
+
+            assertEquals(200, get(port, "/genres").statusCode());
+            assertTrue(
+                    Files.readString(log).contains("\"event\":\"app.listening\"")
+            );
         } finally {
             System.setOut(originalOut);
-        }
 
-        Matcher announcement = LISTENING.matcher(captured.toString(StandardCharsets.UTF_8).trim());
-        assertTrue(announcement.matches(), captured.toString(StandardCharsets.UTF_8));
-        assertEquals(200, get(Integer.parseInt(announcement.group(1)), "/genres").statusCode());
-        assertTrue(Files.readString(log).contains("\"event\":\"app.listening\""));
+            // Stop the actual server started by Main.main().
+            Main.stopForTests();
+        }
     }
+
+    // Database log helpers
 
     private static List<String> loggedEvents(Path db) throws SQLException {
         List<String> events = new ArrayList<>();
-        try (Connection connection = DriverManager.getConnection("jdbc:sqlite:" + db.toAbsolutePath());
+
+        try (Connection connection =
+                     DriverManager.getConnection("jdbc:sqlite:" + db.toAbsolutePath());
              Statement statement = connection.createStatement();
-             ResultSet rs = statement.executeQuery("SELECT event FROM log_events ORDER BY id")) {
+             ResultSet rs =
+                     statement.executeQuery("SELECT event FROM log_events ORDER BY id")) {
+
             while (rs.next()) {
                 events.add(rs.getString(1));
             }
         }
+
         return events;
     }
 
     private static void awaitLoggedEvent(Path db, String event) throws Exception {
         long deadline = System.nanoTime() + 2_000_000_000L;
+
         while (System.nanoTime() < deadline) {
             if (loggedEvents(db).contains(event)) {
                 return;
             }
+
             Thread.sleep(10);
         }
-        assertTrue(loggedEvents(db).contains(event), "Timed out waiting for log event: " + event);
+
+        assertTrue(
+                loggedEvents(db).contains(event),
+                "Timed out waiting for log event: " + event
+        );
     }
 }
