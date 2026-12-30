@@ -790,6 +790,143 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void returnsHtmlWhenScreeningCatalogueIsEmpty() throws Exception {
+        HttpResponse<String> response =
+                sendWithAccept("GET", "/screenings", null, "text/html");
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.headers().firstValue("Content-Type").orElse("")
+                .contains("text/html"));
+
+        assertTrue(response.body().contains("<h1>Explore screenings</h1>"));
+        assertTrue(response.body().contains("No screenings found."));
+    }
+
+    @Test
+    void returnsHtmlWithScreeningDataWhenScreeningsExist() throws Exception {
+        HttpResponse<String> film = send(
+                "POST",
+                "/films",
+                "{\"title\":\"Screening catalogue film\",\"year\":2024}"
+        );
+
+        long filmId = JsonParser.parseString(film.body())
+                .getAsJsonObject()
+                .get("film_id")
+                .getAsLong();
+
+        HttpResponse<String> created = send(
+                "POST",
+                "/screenings",
+                "{\"film_id\":" + filmId + ",\"venue\":\"Main Hall\","
+                        + "\"screening_time\":\"2026-11-20T19:00:00Z\"}"
+        );
+
+        assertEquals(201, created.statusCode());
+
+        long screeningId = JsonParser.parseString(created.body())
+                .getAsJsonObject()
+                .get("screening_id")
+                .getAsLong();
+
+        HttpResponse<String> response =
+                sendWithAccept("GET", "/screenings", null, "text/html");
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("Screening catalogue film"));
+        assertTrue(response.body().contains("Main Hall"));
+        assertTrue(response.body().contains("2026-11-20T19:00:00Z"));
+        assertTrue(response.body().contains("/screenings/" + screeningId));
+    }
+
+    @Test
+    void returnsHtmlWithScreeningDetails() throws Exception {
+        HttpResponse<String> film = send(
+                "POST",
+                "/films",
+                "{\"title\":\"Screening detail film\",\"year\":2024}"
+        );
+
+        long filmId = JsonParser.parseString(film.body())
+                .getAsJsonObject()
+                .get("film_id")
+                .getAsLong();
+
+        HttpResponse<String> created = send(
+                "POST",
+                "/screenings",
+                "{\"film_id\":" + filmId + ",\"venue\":\"Grand Cinema\","
+                        + "\"screening_time\":\"2026-11-20T19:00:00Z\"}"
+        );
+
+        long screeningId = JsonParser.parseString(created.body())
+                .getAsJsonObject()
+                .get("screening_id")
+                .getAsLong();
+
+        HttpResponse<String> response = sendWithAccept(
+                "GET",
+                "/screenings/" + screeningId,
+                null,
+                "text/html"
+        );
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.headers().firstValue("Content-Type").orElse("")
+                .contains("text/html"));
+
+        assertTrue(response.body().contains("Screening detail film"));
+        assertTrue(response.body().contains("Grand Cinema"));
+        assertTrue(response.body().contains("2026-11-20T19:00:00Z"));
+        assertTrue(response.body().contains("/films/" + filmId));
+    }
+
+    @Test
+    void returnsJsonWhenJsonIsRequestedForScreenings() throws Exception {
+        HttpResponse<String> response =
+                sendWithAccept("GET", "/screenings", null, "application/json");
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.headers().firstValue("Content-Type").orElse("")
+                .contains("application/json"));
+
+        JsonObject body = JsonParser.parseString(response.body()).getAsJsonObject();
+        assertTrue(body.has("screenings"));
+    }
+
+    @Test
+    void returnsJsonByDefaultForScreenings() throws Exception {
+        HttpResponse<String> response = send("GET", "/screenings", null);
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.headers().firstValue("Content-Type").orElse("")
+                .contains("application/json"));
+
+        JsonObject body = JsonParser.parseString(response.body()).getAsJsonObject();
+        assertTrue(body.has("screenings"));
+    }
+
+    @Test
+    void returnsNotAcceptableForUnsupportedScreeningRepresentation() throws Exception {
+        HttpResponse<String> response =
+                sendWithAccept("GET", "/screenings", null, "image/png");
+
+        assertEquals(406, response.statusCode());
+    }
+
+    @Test
+    void missingScreeningReturnsNotFoundForHtmlAndJsonRequests() throws Exception {
+        HttpResponse<String> htmlResponse =
+                sendWithAccept("GET", "/screenings/999999", null, "text/html");
+
+        HttpResponse<String> jsonResponse =
+                sendWithAccept("GET", "/screenings/999999", null, "application/json");
+
+        assertEquals(404, htmlResponse.statusCode());
+        assertEquals(404, jsonResponse.statusCode());
+    }
+
+    @Test
     void wrongMethodAndUnknownRouteAreDistinctErrors() throws Exception {
         HttpResponse<String> wrongMethod =
                 send("PATCH", "/films/1", null);
