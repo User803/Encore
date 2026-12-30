@@ -1,6 +1,5 @@
 package com.marquee.service;
 
-import com.marquee.exceptions.DuplicateGenreException;
 import com.marquee.exceptions.GenreNotFoundException;
 import com.marquee.exceptions.ValidationException;
 import com.marquee.logging.AppLogger;

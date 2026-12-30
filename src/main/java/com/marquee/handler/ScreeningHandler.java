@@ -1,6 +1,6 @@
 package com.marquee.handler;
 
-import com.marquee.http.ApiException;
+import com.marquee.exceptions.ApiException;
 import com.marquee.http.Json;
 import com.marquee.http.Requests;
 import com.marquee.http.Responses;

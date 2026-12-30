@@ -3,6 +3,7 @@ package com.marquee.http;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.marquee.exceptions.ApiException;
 import com.marquee.model.Genre;
 import java.io.IOException;
 import java.io.InputStream;

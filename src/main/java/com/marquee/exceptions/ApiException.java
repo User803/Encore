@@ -1,4 +1,4 @@
-package com.marquee.http;
+package com.marquee.exceptions;
 
 import java.util.List;
 

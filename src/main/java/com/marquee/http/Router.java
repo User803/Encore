@@ -1,5 +1,6 @@
 package com.marquee.http;
 
+import com.marquee.exceptions.ApiException;
 import com.marquee.logging.AppLogger;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;

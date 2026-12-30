@@ -157,8 +157,7 @@ public final class ScreeningService {
     //update existing screening
     public Screening updateScreening(
             long screeningId,
-            Screening screening
-    ) {
+            Screening screening) {
 
         try {
             validateId(screeningId, "Screening ID");

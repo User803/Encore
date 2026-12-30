@@ -1,5 +1,6 @@
 package com.marquee.http;
 
+import com.marquee.exceptions.ApiException;
 import com.sun.net.httpserver.HttpExchange;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
