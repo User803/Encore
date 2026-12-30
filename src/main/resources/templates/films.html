@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/base :: layout(${pageTitle}, ~{::content})}">
+
+<body>
+<section th:fragment="content">
+
+    <div class="page-heading">
+        <h1>Explore films</h1>
+        <p>Discover films and explore the catalogue.</p>
+    </div>
+
+    <div th:replace="~{fragments/messages :: errorMessage(${errorMessage})}">
+    </div>
+
+    <section class="film-catalogue">
+        <p>Films will appear here.</p>
+    </section>
+
+</section>
+</body>
+</html>

@@ -1,0 +1,6 @@
+<div th:fragment="errorMessage(message)"
+     th:if="${message != null}"
+     class="message message-error"
+     role="alert"
+     th:text="${message}">
+</div>

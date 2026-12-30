@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:fragment="layout(title, content)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Explore films and screenings with Encore">
+
+    <title th:text="${title}">Encore</title>
+
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+
+<header class="site-header">
+    <div class="header-inner">
+        <a class="site-logo" href="/">Encore</a>
+
+        <nav class="main-navigation" aria-label="Main navigation">
+            <a href="/films">Films</a>
+            <a href="/screenings">Screenings</a>
+        </nav>
+    </div>
+</header>
+
+<main class="main-content">
+    <div th:replace="${content}">
+        Page content goes here.
+    </div>
+</main>
+
+<footer class="site-footer">
+    <p>&copy; 2026 Encore</p>
+    <p>Your guide to films and screenings.</p>
+</footer>
+
+</body>
+</html>
