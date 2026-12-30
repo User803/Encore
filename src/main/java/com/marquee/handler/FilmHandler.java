@@ -8,6 +8,8 @@ import com.marquee.http.Router;
 import com.marquee.model.Film;
 import com.marquee.model.Page;
 import com.marquee.service.FilmService;
+import com.marquee.web.ContentNegotiator;
+import com.marquee.web.TemplateRenderer;
 import com.sun.net.httpserver.HttpExchange;
 import java.io.IOException;
 import java.util.List;
@@ -20,9 +22,23 @@ public final class FilmHandler {
     private static final int DEFAULT_PER_PAGE = 10;
 
     private final FilmService filmService;
+    private final ContentNegotiator contentNegotiator;
+    private final TemplateRenderer templateRenderer;
 
     public FilmHandler(FilmService filmService) {
+                this(filmService,
+                new ContentNegotiator(),
+                new TemplateRenderer());
+    }
+
+    public FilmHandler(
+            FilmService filmService,
+            ContentNegotiator contentNegotiator,
+            TemplateRenderer templateRenderer) {
+
         this.filmService = Objects.requireNonNull(filmService, "filmService");
+        this.contentNegotiator = Objects.requireNonNull(contentNegotiator, "contentNegotiator");
+        this.templateRenderer = Objects.requireNonNull(templateRenderer, "templateRenderer");
     }
 
     public void registerRoutes(Router router) {
@@ -35,17 +51,21 @@ public final class FilmHandler {
         router.add("DELETE", "/films/{filmId}/genres/{genreId}", this::removeGenre);
     }
 
+
     private void listFilms(HttpExchange exchange, Map<String, String> ignored) throws IOException {
         Map<String, String> query = Requests.queryParameters(exchange);
         rejectUnknownParameters(query, List.of("page", "per_page", "genre", "genre_id", "year", "title"));
+
         int page = Requests.integer(query, "page", DEFAULT_PAGE);
         int perPage = Requests.integer(query, "per_page", DEFAULT_PER_PAGE);
         int filters = countPresent(query, "genre", "genre_id", "year", "title");
+
         if (filters > 1) {
             throw new ApiException(400, "Use only one film filter at a time");
         }
 
         Page<Film> result;
+
         if (query.containsKey("title")) {
             result = filmService.getFilmsByTitle(query.get("title"), page, perPage);
         } else if (query.containsKey("year")) {
@@ -59,8 +79,37 @@ public final class FilmHandler {
             result = filmService.getAllFilms(page, perPage);
         }
 
-        List<Film> listItems = result.items().stream().map(Film::withoutDescription).toList();
-        Page<Film> listView = new Page<>(result.page(), result.perPage(), result.total(), listItems);
+        List<Film> listItems = result.items().stream()
+                .map(Film::withoutDescription)
+                .toList();
+
+        ContentNegotiator.Representation representation = contentNegotiator
+                .negotiate(exchange.getRequestHeaders().getFirst("Accept"))
+                .orElse(null);
+
+        if (representation == null) {
+            Responses.error(exchange, 406, "Requested response format is not supported", List.of());
+            return;
+        }
+
+        if (representation == ContentNegotiator.Representation.HTML) {
+            Map<String, Object> variables = Map.of(
+                    "pageTitle", "Films | Encore",
+                    "films", listItems
+            );
+
+            String html = templateRenderer.render("films", variables);
+            Responses.html(exchange, 200, html);
+            return;
+        }
+
+        Page<Film> listView = new Page<>(
+                result.page(),
+                result.perPage(),
+                result.total(),
+                listItems
+        );
+
         Responses.json(exchange, 200, listView.toResponse("films"));
     }
 
@@ -69,7 +118,34 @@ public final class FilmHandler {
     }
 
     private void getFilm(HttpExchange exchange, Map<String, String> path) throws IOException {
-        Responses.json(exchange, 200, filmService.getFilmById(pathId(path, "filmId")));
+        Film film = filmService.getFilmById(pathId(path, "filmId"));
+
+        ContentNegotiator.Representation representation = contentNegotiator
+                .negotiate(exchange.getRequestHeaders().getFirst("Accept"))
+                .orElse(null);
+
+        if (representation == null) {
+            Responses.error(
+                    exchange,
+                    406,
+                    "Requested response format is not supported",
+                    List.of()
+            );
+            return;
+        }
+
+        if (representation == ContentNegotiator.Representation.HTML) {
+            Map<String, Object> variables = Map.of(
+                    "pageTitle", film.title() + " | Encore",
+                    "film", film
+            );
+
+            String html = templateRenderer.render("film-details", variables);
+            Responses.html(exchange, 200, html);
+            return;
+        }
+
+        Responses.json(exchange, 200, film);
     }
 
     private void updateFilm(HttpExchange exchange, Map<String, String> path) throws IOException {
