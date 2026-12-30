@@ -1,9 +1,10 @@
-# Final Cut
+# Encore
 
-Final Cut extends Marquee's shared film-screening catalogue API with safer database access,
-structured JSON logging, versioned SQLite schema changes, and automated build and test verification.
+Encore builds on Final Cut's shared film-screening catalogue API by introducing a server-rendered web interface alongside the existing JSON API. Visitors can browse films, explore genres, search the catalogue, view individual film details, and discover available screenings through a browser without needing to interact directly with API endpoints.
 
-**Stack:** Java 21, Maven, `com.sun.net.httpserver` (no framework), SQLite via JDBC (no ORM), Gson for JSON.
+The application retains Final Cut's existing functionality and architecture, including safer database access, structured JSON logging, versioned SQLite schema changes, and automated build and test verification. The new web interface uses standalone Thymeleaf to render HTML pages within the existing Java HTTP server, keeping the application framework-independent while making the catalogue accessible to both people and HTTP clients.
+
+**Stack:** Java 21, Maven, `com.sun.net.httpserver` (no web framework), SQLite via JDBC (no ORM), Gson for JSON, Thymeleaf 3.x (standalone server-side HTML rendering), HTML and CSS.
 
 ## Contents
 
@@ -330,11 +331,9 @@ docs/          API reference, ADRs, design decisions, ER diagram
 
 ## Team
 
-| Name | Role |
-|---|---|
-| Francis Kimani | Project lead |
-| Fidel Shikokoti | Member |
-| Jackson Macharia | Member |
+| Name |
+
+| Jackson Macharia
 
 ## Contributing
 
