@@ -14,8 +14,40 @@
     <div th:replace="~{fragments/messages :: errorMessage(${errorMessage})}">
     </div>
 
-    <section class="film-catalogue">
-        <p>Films will appear here.</p>
+    <section class="film-catalogue" aria-label="Film catalogue">
+
+        <p th:if="${#lists.isEmpty(films)}" class="empty-state">
+            No films found. Check back later for new additions.
+        </p>
+
+        <article class="film-card" th:each="film : ${films}">
+
+            <div class="film-card-content">
+                <h2>
+                    <a th:href="@{/films/{filmId}(filmId=${film.filmId})}"
+                       th:text="${film.title}">
+                        Film title
+                    </a>
+                </h2>
+
+                <p class="film-year" th:text="${film.year}">
+                    Release year
+                </p>
+
+                <div class="film-genres"
+                     th:if="${!#lists.isEmpty(film.genres)}">
+
+                    <span class="genre-tag"
+                          th:each="genre : ${film.genres}"
+                          th:text="${genre.name}">
+                        Genre
+                    </span>
+
+                </div>
+            </div>
+
+        </article>
+
     </section>
 
 </section>
