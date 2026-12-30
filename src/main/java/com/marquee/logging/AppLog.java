@@ -27,7 +27,6 @@ public final class AppLog {
         }
     }
 
-
     public static AppLogger get() {
         AppLogger logger = HOLDER.get();
         if (logger == null) {

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.marquee.exceptions.ApiException;
 import com.marquee.exceptions.FilmNotFoundException;
 import com.marquee.exceptions.ValidationException;
 import com.marquee.logging.RecordingLogger;

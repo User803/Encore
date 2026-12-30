@@ -330,10 +330,7 @@ docs/          API reference, ADRs, design decisions, ER diagram
 - [Test collection](api-tests/README.md)
 
 ## Team
-
-| Name |
-
-| Jackson Macharia
+Jackson Macharia
 
 ## Contributing
 

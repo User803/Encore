@@ -373,7 +373,7 @@ public final class FilmService {
         }
     }
 
-    //removes whitespace
+    // Remove whitespace
     private String normalizeTitle(String title) {
         return title.trim();
     }

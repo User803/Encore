@@ -35,31 +35,37 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Application composition root: constructs dependencies and starts the HTTP server. */
+// Application composition root responsible for constructing dependencies and managing the HTTP server lifecycle.
 public final class Main {
 
     private static final int DEFAULT_PORT = 8080;
 
-    private Main() {}
+    private static volatile HttpServer runningServer;
+    private static volatile ExecutorService runningExecutor;
 
-    /**
-     * Reads the port, database path and log path from the environment ({@code PORT},
-     * {@code MARQUEE_DB_PATH}, {@code MARQUEE_LOG_PATH}), falling back to the matching system
-     * property ({@code -Dmarquee.port}, {@code -Dmarquee.db.path}, {@code -Dmarquee.log.path})
-     * and then to the defaults.
-     */
+    private Main() {
+    }
+
+    // Resolves application settings using environment variables, system properties and defaults.
     public static void main(String[] args) throws IOException, SQLException {
         start(
                 resolvePort(setting("PORT", "marquee.port")),
-                DatabaseManager.resolveDatabasePath(setting("MARQUEE_DB_PATH", "marquee.db.path")),
-                AppLoggerImpl.resolveLogFile(setting("MARQUEE_LOG_PATH", "marquee.log.path")),
-                System.out);
+                DatabaseManager.resolveDatabasePath(
+                        setting("MARQUEE_DB_PATH", "marquee.db.path")
+                ),
+                AppLoggerImpl.resolveLogFile(
+                        setting("MARQUEE_LOG_PATH", "marquee.log.path")
+                ),
+                System.out
+        );
     }
 
-    // The environment variable wins; otherwise the system property; otherwise {@code null}.
+    // Environment variables take precedence over system properties.
     static String setting(String environmentVariable, String systemProperty) {
         String fromEnvironment = System.getenv(environmentVariable);
-        return fromEnvironment != null ? fromEnvironment : System.getProperty(systemProperty);
+        return fromEnvironment != null
+                ? fromEnvironment
+                : System.getProperty(systemProperty);
     }
 
     static int resolvePort(String configured) {
@@ -68,68 +74,138 @@ public final class Main {
                 : Integer.parseInt(configured.trim());
     }
 
-    /**
-     * Wires and starts the application.
-     *
-     * @param port the port to listen on; 0 picks a free port (the actual one is logged and printed)
-     * @return the running server, so a caller can stop it
-     */
-    static HttpServer start(int port, Path databasePath, Path logFile, PrintStream out)
-            throws IOException, SQLException {
+    // Creates an executor for normal application startup.
+    public static HttpServer start(
+            int port,
+            Path databasePath,
+            Path logFile,
+            PrintStream out
+    ) throws IOException, SQLException {
+        ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
-        // Phase-0 logger: file + console only, available before any other object exists.
+        return start(port, databasePath, logFile, out, executor);
+    }
 
-             AppLogger bootstrapLog = new AppLoggerImpl(logFile, null, new Gson(), Clock.systemUTC(), System.err);
-             AppLog.install(bootstrapLog);
+    // Allows tests to supply and manage the executor used by the server.
+    static HttpServer start(
+            int port,
+            Path databasePath,
+            Path logFile,
+            PrintStream out,
+            ExecutorService executor
+    ) throws IOException, SQLException {
 
-        // 1. Logging is live before any other code runs.
+        // Install the bootstrap logger before initializing the database.
+        AppLogger bootstrapLog = new AppLoggerImpl(
+                logFile,
+                null,
+                new Gson(),
+                Clock.systemUTC(),
+                System.err
+        );
+        AppLog.install(bootstrapLog);
+
         bootstrapLog.info(null, "app.starting", Map.of());
 
-        // 2. Database initialisation.
+        // Initialize the database and record the outcome.
         DatabaseManager databaseManager = new DatabaseManager(databasePath);
+
         try {
             new DatabaseInitializer(databaseManager).initialize();
-            bootstrapLog.info(null, "db.init.succeeded", Map.of("db", "sqlite"));
+            bootstrapLog.info(
+                    null,
+                    "db.init.succeeded",
+                    Map.of("db", "sqlite")
+            );
         } catch (SQLException | IOException e) {
-            bootstrapLog.error(null, "db.init.failed", Map.of("db", "sqlite"), e);
-            throw e;   // re-throw so the process exits with a non-zero status
+            bootstrapLog.error(
+                    null,
+                    "db.init.failed",
+                    Map.of("db", "sqlite"),
+                    e
+            );
+            executor.close();
+            throw e;
         }
 
-        // 3. DB is up, so swap to the dual-sink logger (file + DB).
+        // Replace the bootstrap logger with the database-backed logger.
         TransactionManager transactionManager = new TransactionManager(databaseManager);
+
         LogRepository logRepository = new SqliteLogRepository(databaseManager, transactionManager);
-        AppLogger log = new AppLoggerImpl(logFile, logRepository, new Gson(), Clock.systemUTC(), System.err);
+
+        AppLogger log = new AppLoggerImpl(
+                logFile,
+                logRepository,
+                new Gson(),
+                Clock.systemUTC(),
+                System.err
+        );
+
         AppLog.upgrade(log);
 
-        // 4. Repositories.
+        // Construct repositories and services.
         FilmRepository filmRepository = new SqliteFilmRepository(databaseManager, transactionManager);
+
         GenreRepository genreRepository = new SqliteGenreRepository(databaseManager, transactionManager);
+
         ScreeningRepository screeningRepository = new SqliteScreeningRepository(databaseManager, transactionManager);
 
-        // 5. Services receive the dual-sink logger via constructor.
         FilmService filmService = new FilmService(filmRepository, genreRepository, log);
+
         GenreService genreService = new GenreService(genreRepository, log);
+
         ScreeningService screeningService = new ScreeningService(screeningRepository, filmRepository, log);
 
-        // 6. HTTP layer: the Router receives the logger for the catch-all.
+        // Register the HTTP routes.
         Router router = new Router(log);
+
         new FilmHandler(filmService).registerRoutes(router);
         new GenreHandler(genreService).registerRoutes(router);
         new ScreeningHandler(screeningService).registerRoutes(router);
 
+        // Start the HTTP server using the supplied executor.
         HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
         server.createContext("/", new RequestLoggingHandler(log, router));
-        ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
         server.setExecutor(executor);
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            server.stop(0);
-            executor.close();
-        }, "marquee-shutdown"));
+
+        runningServer = server;
+        runningExecutor = executor;
+
+        Runtime.getRuntime().addShutdownHook(
+                new Thread(Main::stopRunningServer, "marquee-shutdown")
+        );
+
         server.start();
 
         int boundPort = server.getAddress().getPort();
+
         log.info(null, "app.listening", Map.of("port", boundPort));
-        out.println("Marquee listening on :" + boundPort + " (logs: " + logFile + ")");
+        out.println(
+                "Marquee listening on :" + boundPort + " (logs: " + logFile + ")"
+        );
+
         return server;
+    }
+
+    // Stops the server and executor owned by the main application instance.
+    private static void stopRunningServer() {
+        HttpServer server = runningServer;
+        ExecutorService executor = runningExecutor;
+
+        runningServer = null;
+        runningExecutor = null;
+
+        if (server != null) {
+            server.stop(0);
+        }
+
+        if (executor != null) {
+            executor.close();
+        }
+    }
+
+    // Provides deterministic application cleanup for tests.
+    static void stopForTests() {
+        stopRunningServer();
     }
 }

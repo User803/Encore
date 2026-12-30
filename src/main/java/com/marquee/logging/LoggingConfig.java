@@ -9,9 +9,7 @@ public final class LoggingConfig {
 
     private LoggingConfig() {}
 
-
     public static void init() {
-
         LOG.info("Logging initialised");
     }
 }
