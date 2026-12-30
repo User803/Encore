@@ -143,6 +143,62 @@ a {
     color: var(--color-text-muted);
 }
 
+/* Film catalogue */
+
+.film-catalogue {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.25rem;
+}
+
+.film-card {
+    padding: 1.5rem;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.film-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 16px rgb(0 0 0 / 8%);
+}
+
+.film-card h2 {
+    margin-top: 0;
+    font-size: 1.2rem;
+}
+
+.film-card h2 a {
+    color: var(--color-primary);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.film-card h2 a:hover {
+    color: var(--color-accent);
+    text-decoration: underline;
+}
+
+.film-year {
+    color: var(--color-text-muted);
+    line-height: 1.6;
+}
+
+.film-genres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.genre-tag {
+    display: inline-block;
+    padding: 0.3rem 0.65rem;
+    background-color: #f0f1f5;
+    color: var(--color-primary);
+    border-radius: 4px;
+    font-size: 0.8rem;
+}
 
 /* Screening catalogue */
 
