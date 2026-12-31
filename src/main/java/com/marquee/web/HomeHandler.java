@@ -1,5 +1,6 @@
 package com.marquee.web;
 
+import com.marquee.db.DatabaseInitializer;
 import com.marquee.http.Responses;
 import com.marquee.http.Router;
 import com.marquee.model.Film;
@@ -9,6 +10,7 @@ import com.marquee.service.FilmService;
 import com.marquee.service.ScreeningService;
 import com.sun.net.httpserver.HttpExchange;
 import java.io.IOException;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -21,19 +23,25 @@ public final class HomeHandler {
     private final FilmService filmService;
     private final ScreeningService screeningService;
     private final TemplateRenderer templateRenderer;
+    private final DatabaseInitializer databaseInitializer;
 
     public HomeHandler(
             FilmService filmService,
             ScreeningService screeningService,
-            TemplateRenderer templateRenderer) {
+            TemplateRenderer templateRenderer,
+            DatabaseInitializer databaseInitializer) {
 
         this.filmService = Objects.requireNonNull(filmService, "filmService");
         this.screeningService = Objects.requireNonNull(screeningService, "screeningService");
         this.templateRenderer = Objects.requireNonNull(templateRenderer, "templateRenderer");
+        this.databaseInitializer = Objects.requireNonNull(
+                databaseInitializer, "databaseInitializer"
+        );
     }
 
     public void registerRoutes(Router router) {
         router.add("GET", "/", this::showHome);
+        router.add("POST", "/sample-data", this::loadSampleData);
     }
 
     private void showHome(HttpExchange exchange, Map<String, String> ignored)
@@ -55,5 +63,20 @@ public final class HomeHandler {
 
         String html = templateRenderer.render("index", variables);
         Responses.html(exchange, 200, html);
+    }
+
+    private void loadSampleData(HttpExchange exchange, Map<String, String> ignored)
+            throws IOException {
+
+        try {
+            databaseInitializer.seed();
+
+            exchange.getResponseHeaders().set("Location", "/");
+            exchange.sendResponseHeaders(303, -1);
+            exchange.close();
+
+        } catch (SQLException | IOException exception) {
+            throw new IllegalStateException("Unable to load sample data", exception);
+        }
     }
 }

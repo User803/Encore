@@ -8,121 +8,84 @@
 
   <div class="page-heading">
     <h1>Welcome to Encore</h1>
-    <p>Discover films and find screenings worth watching.</p>
+    <p>Discover films and explore upcoming screenings.</p>
+
+    <form method="post" action="/sample-data">
+      <button type="submit">Load sample data</button>
+    </form>
   </div>
 
   <!-- Featured films -->
-  <section aria-labelledby="featured-films-heading">
+  <section>
+    <div class="section-heading">
+      <div>
+        <h2>Explore films</h2>
+        <p>Discover films in our catalogue.</p>
+      </div>
 
-    <div class="page-heading">
-      <h2 id="featured-films-heading">Explore films</h2>
-      <p>Discover films in our catalogue.</p>
-      <a class="film-link" href="/films">View all films &rarr;</a>
+      <a href="/films">View all films &rarr;</a>
     </div>
 
-    <section class="film-catalogue" aria-label="Featured films">
-
-      <p th:if="${#lists.isEmpty(films)}" class="empty-state">
-        No films are available at the moment.
-      </p>
-
+    <div class="film-grid" th:if="${!films.isEmpty()}">
       <article class="film-card" th:each="film : ${films}">
-
-        <a class="film-card-image-link"
-           th:href="${'/films/' + film.filmId}"
-           tabindex="-1"
-           aria-hidden="true">
+        <a th:href="${'/films/' + film.filmId}">
           <img class="film-card-image"
                th:src="${'/images/image' + film.filmId + '.jpg'}"
-               alt=""
+               th:alt="${film.title}"
                loading="lazy">
-        </a>
 
-        <div class="film-card-content">
+          <div class="film-card-content">
+            <h3 th:text="${film.title}">Film title</h3>
+            <p th:text="${film.year}">Release year</p>
 
-          <h2>
-            <a th:href="${'/films/' + film.filmId}"
-               th:text="${film.title}">
-              Film title
-            </a>
-          </h2>
-
-          <p class="film-year" th:text="${film.year}">
-            Release year
-          </p>
-
-          <div class="film-genres"
-               th:if="${!#lists.isEmpty(film.genres)}">
-
-                        <span class="genre-tag"
-                              th:each="genre : ${film.genres}"
-                              th:text="${genre.name}">
-                            Genre
-                        </span>
-
+            <div class="film-genres"
+                 th:if="${!film.genres.isEmpty()}">
+                            <span th:each="genre : ${film.genres}"
+                                  th:text="${genre.name}">Genre</span>
+            </div>
           </div>
-
-        </div>
-
+        </a>
       </article>
+    </div>
 
-    </section>
-
+    <p th:if="${films.isEmpty()}">
+      No films are available yet. Load the sample data to get started.
+    </p>
   </section>
 
   <!-- Featured screenings -->
-  <section aria-labelledby="featured-screenings-heading">
+  <section>
+    <div class="section-heading">
+      <div>
+        <h2>Explore screenings</h2>
+        <p>See what's showing and where.</p>
+      </div>
 
-    <div class="page-heading">
-      <h2 id="featured-screenings-heading">Explore screenings</h2>
-      <p>Find films and the venues where they're showing.</p>
-      <a class="film-link" href="/screenings">View all screenings &rarr;</a>
+      <a href="/screenings">View all screenings &rarr;</a>
     </div>
 
-    <section class="screening-catalogue" aria-label="Featured screenings">
-
-      <p th:if="${#lists.isEmpty(screenings)}" class="empty-state">
-        No screenings are available at the moment.
-      </p>
-
+    <div class="screening-grid" th:if="${!screenings.isEmpty()}">
       <article class="screening-card"
                th:each="screening : ${screenings}">
 
-        <a class="screening-card-image-link"
-           th:href="${'/screenings/' + screening.screeningId}"
-           tabindex="-1"
-           aria-hidden="true">
+        <a th:href="${'/screenings/' + screening.screeningId}">
           <img class="screening-card-image"
                th:src="${'/images/image' + screening.filmId + '.jpg'}"
-               alt=""
+               th:alt="${screening.filmTitle}"
                loading="lazy">
+
+          <div class="screening-card-content">
+            <h3 th:text="${screening.filmTitle}">Film title</h3>
+            <p th:text="${screening.venue}">Venue</p>
+            <p th:text="${screening.screeningTime}">Screening time</p>
+          </div>
         </a>
-
-        <div class="screening-card-content">
-
-          <h2>
-            <a th:href="${'/screenings/' + screening.screeningId}"
-               th:text="${screening.filmTitle}">
-              Film title
-            </a>
-          </h2>
-
-          <p class="screening-venue"
-             th:text="${screening.venue}">
-            Venue
-          </p>
-
-          <p class="screening-time"
-             th:text="${screening.screeningTime}">
-            Screening time
-          </p>
-
-        </div>
-
       </article>
+    </div>
 
-    </section>
-
+    <p th:if="${screenings.isEmpty()}">
+      No screenings are available yet.
+    </p>
   </section>
 
 </section>

@@ -112,8 +112,10 @@ public final class Main {
         // Initialize the database and record the outcome.
         DatabaseManager databaseManager = new DatabaseManager(databasePath);
 
+        DatabaseInitializer databaseInitializer = new DatabaseInitializer(databaseManager);
+
         try {
-            new DatabaseInitializer(databaseManager).initialize();
+            databaseInitializer.initialize();
 
             bootstrapLog.info(
                     null,
@@ -178,7 +180,8 @@ public final class Main {
         new HomeHandler(
                 filmService,
                 screeningService,
-                templateRenderer
+                templateRenderer,
+                databaseInitializer
         ).registerRoutes(router);
 
         new FilmHandler(
