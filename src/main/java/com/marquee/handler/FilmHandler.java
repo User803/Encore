@@ -105,6 +105,7 @@ public final class FilmHandler {
                     "totalPages", result.totalPages(),
                     "total", result.total(),
                     "perPage", result.perPage(),
+                    "titleFilter", query.getOrDefault("title", ""),
                     "filterQuery", query.entrySet().stream()
                             .filter(entry -> !entry.getKey().equals("page")
                                     && !entry.getKey().equals("per_page"))
