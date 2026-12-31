@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/base :: layout(${pageTitle}, ~{::content})}">
+
+<body>
+<section th:fragment="content">
+
+  <div class="page-heading">
+    <h1>Welcome to Encore</h1>
+    <p>Discover films and find screenings worth watching.</p>
+  </div>
+
+  <!-- Featured films -->
+  <section aria-labelledby="featured-films-heading">
+
+    <div class="page-heading">
+      <h2 id="featured-films-heading">Explore films</h2>
+      <p>Discover films in our catalogue.</p>
+      <a class="film-link" href="/films">View all films &rarr;</a>
+    </div>
+
+    <section class="film-catalogue" aria-label="Featured films">
+
+      <p th:if="${#lists.isEmpty(films)}" class="empty-state">
+        No films are available at the moment.
+      </p>
+
+      <article class="film-card" th:each="film : ${films}">
+
+        <a class="film-card-image-link"
+           th:href="${'/films/' + film.filmId}"
+           tabindex="-1"
+           aria-hidden="true">
+          <img class="film-card-image"
+               th:src="${'/images/image' + film.filmId + '.jpg'}"
+               alt=""
+               loading="lazy">
+        </a>
+
+        <div class="film-card-content">
+
+          <h2>
+            <a th:href="${'/films/' + film.filmId}"
+               th:text="${film.title}">
+              Film title
+            </a>
+          </h2>
+
+          <p class="film-year" th:text="${film.year}">
+            Release year
+          </p>
+
+          <div class="film-genres"
+               th:if="${!#lists.isEmpty(film.genres)}">
+
+                        <span class="genre-tag"
+                              th:each="genre : ${film.genres}"
+                              th:text="${genre.name}">
+                            Genre
+                        </span>
+
+          </div>
+
+        </div>
+
+      </article>
+
+    </section>
+
+  </section>
+
+  <!-- Featured screenings -->
+  <section aria-labelledby="featured-screenings-heading">
+
+    <div class="page-heading">
+      <h2 id="featured-screenings-heading">Explore screenings</h2>
+      <p>Find films and the venues where they're showing.</p>
+      <a class="film-link" href="/screenings">View all screenings &rarr;</a>
+    </div>
+
+    <section class="screening-catalogue" aria-label="Featured screenings">
+
+      <p th:if="${#lists.isEmpty(screenings)}" class="empty-state">
+        No screenings are available at the moment.
+      </p>
+
+      <article class="screening-card"
+               th:each="screening : ${screenings}">
+
+        <a class="screening-card-image-link"
+           th:href="${'/screenings/' + screening.screeningId}"
+           tabindex="-1"
+           aria-hidden="true">
+          <img class="screening-card-image"
+               th:src="${'/images/image' + screening.filmId + '.jpg'}"
+               alt=""
+               loading="lazy">
+        </a>
+
+        <div class="screening-card-content">
+
+          <h2>
+            <a th:href="${'/screenings/' + screening.screeningId}"
+               th:text="${screening.filmTitle}">
+              Film title
+            </a>
+          </h2>
+
+          <p class="screening-venue"
+             th:text="${screening.venue}">
+            Venue
+          </p>
+
+          <p class="screening-time"
+             th:text="${screening.screeningTime}">
+            Screening time
+          </p>
+
+        </div>
+
+      </article>
+
+    </section>
+
+  </section>
+
+</section>
+</body>
+</html>

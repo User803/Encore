@@ -23,6 +23,7 @@ import com.marquee.repository.SqliteScreeningRepository;
 import com.marquee.service.FilmService;
 import com.marquee.service.GenreService;
 import com.marquee.service.ScreeningService;
+import com.marquee.web.*;
 import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
@@ -43,8 +44,7 @@ public final class Main {
     private static volatile HttpServer runningServer;
     private static volatile ExecutorService runningExecutor;
 
-    private Main() {
-    }
+    private Main() { }
 
     // Resolves application settings using environment variables, system properties and defaults.
     public static void main(String[] args) throws IOException, SQLException {
@@ -63,6 +63,7 @@ public final class Main {
     // Environment variables take precedence over system properties.
     static String setting(String environmentVariable, String systemProperty) {
         String fromEnvironment = System.getenv(environmentVariable);
+
         return fromEnvironment != null
                 ? fromEnvironment
                 : System.getProperty(systemProperty);
@@ -79,8 +80,8 @@ public final class Main {
             int port,
             Path databasePath,
             Path logFile,
-            PrintStream out
-    ) throws IOException, SQLException {
+            PrintStream out) throws IOException, SQLException {
+
         ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
         return start(port, databasePath, logFile, out, executor);
@@ -103,6 +104,7 @@ public final class Main {
                 Clock.systemUTC(),
                 System.err
         );
+
         AppLog.install(bootstrapLog);
 
         bootstrapLog.info(null, "app.starting", Map.of());
@@ -112,11 +114,13 @@ public final class Main {
 
         try {
             new DatabaseInitializer(databaseManager).initialize();
+
             bootstrapLog.info(
                     null,
                     "db.init.succeeded",
                     Map.of("db", "sqlite")
             );
+
         } catch (SQLException | IOException e) {
             bootstrapLog.error(
                     null,
@@ -124,6 +128,7 @@ public final class Main {
                     Map.of("db", "sqlite"),
                     e
             );
+
             executor.close();
             throw e;
         }
@@ -156,16 +161,51 @@ public final class Main {
 
         ScreeningService screeningService = new ScreeningService(screeningRepository, filmRepository, log);
 
-        // Register the HTTP routes.
-        Router router = new Router(log);
+        // Construct shared web components.
+        ContentNegotiator contentNegotiator = new ContentNegotiator();
 
-        new FilmHandler(filmService).registerRoutes(router);
+        TemplateRenderer templateRenderer = new TemplateRenderer();
+
+        HtmlErrorRenderer htmlErrorRenderer = new HtmlErrorRenderer(templateRenderer);
+
+        // Register HTTP routes.
+        Router router = new Router(
+                log,
+                contentNegotiator,
+                htmlErrorRenderer
+        );
+
+        new HomeHandler(
+                filmService,
+                screeningService,
+                templateRenderer
+        ).registerRoutes(router);
+
+        new FilmHandler(
+                filmService,
+                screeningService,
+                contentNegotiator,
+                templateRenderer
+        ).registerRoutes(router);
+
         new GenreHandler(genreService).registerRoutes(router);
-        new ScreeningHandler(screeningService).registerRoutes(router);
 
-        // Start the HTTP server using the supplied executor.
-        HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
+        new ScreeningHandler(
+                screeningService,
+                contentNegotiator,
+                templateRenderer
+        ).registerRoutes(router);
+
+        // Register static resources and application routes, then start the HTTP server.
+        HttpServer server = HttpServer.create(
+                new InetSocketAddress(port),
+                0
+        );
+
+        server.createContext("/css/", new StaticResourceHandler());
+        server.createContext("/images/", new StaticResourceHandler());
         server.createContext("/", new RequestLoggingHandler(log, router));
+
         server.setExecutor(executor);
 
         runningServer = server;
@@ -179,7 +219,12 @@ public final class Main {
 
         int boundPort = server.getAddress().getPort();
 
-        log.info(null, "app.listening", Map.of("port", boundPort));
+        log.info(
+                null,
+                "app.listening",
+                Map.of("port", boundPort)
+        );
+
         out.println(
                 "Marquee listening on :" + boundPort + " (logs: " + logFile + ")"
         );

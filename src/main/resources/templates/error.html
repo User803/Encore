@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/base :: layout(${pageTitle}, ~{::content})}">
+
+<body>
+<section th:fragment="content">
+
+  <div class="page-heading">
+    <h1>Something went wrong</h1>
+    <p th:text="${'Request failed with status ' + statusCode}">
+      Request failed.
+    </p>
+  </div>
+
+  <div th:replace="~{fragments/messages :: errorMessage(${errorMessage})}">
+  </div>
+
+  <a class="back-link" href="/">Return to home</a>
+
+</section>
+</body>
+</html>

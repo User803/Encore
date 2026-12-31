@@ -15,9 +15,10 @@ concurrency:
 
 jobs:
   verify:
-    name: Java 21 build and tests
+    name: Java 21 build, lint and tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -32,12 +33,33 @@ jobs:
       - name: Run clean verification
         run: mvn -B clean verify
 
+      - name: Run Checkstyle
+        run: mvn -B checkstyle:check
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: surefire-reports-${{ github.run_number }}
           path: target/surefire-reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload Checkstyle report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: checkstyle-report-${{ github.run_number }}
+          path: target/checkstyle-result.xml
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-coverage-${{ github.run_number }}
+          path: target/site/jacoco/
           if-no-files-found: ignore
           retention-days: 14
 

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/base :: layout(${pageTitle}, ~{::content})}">
+
+<body>
+<section th:fragment="content">
+
+    <!-- Film catalogue -->
+    <section th:if="${film == null}">
+
+        <div class="page-heading">
+            <h1>Explore films</h1>
+            <p>Discover films and explore the catalogue.</p>
+        </div>
+
+        <!-- Film search -->
+        <form class="film-search-form" action="/films" method="get">
+
+            <label for="film-title-search">
+                Search films by title
+            </label>
+
+            <div class="film-search-controls">
+
+                <input
+                        type="search"
+                        id="film-title-search"
+                        name="title"
+                        placeholder="Enter a film title..."
+                        th:value="${titleFilter}"
+                        required>
+
+                <button type="submit">
+                    Search
+                </button>
+
+                <a class="clear-search-link"
+                   href="/films"
+                   th:if="${titleFilter != null and !titleFilter.isBlank()}">
+                    Clear
+                </a>
+
+            </div>
+
+        </form>
+
+        <div th:replace="~{fragments/messages :: errorMessage(${errorMessage})}">
+        </div>
+
+        <section class="film-catalogue" aria-label="Film catalogue">
+
+            <p th:if="${#lists.isEmpty(films)}" class="empty-state">
+                No films found. Check back later for new additions.
+            </p>
+
+            <article class="film-card" th:each="film : ${films}">
+
+                <a class="film-card-image-link"
+                   th:href="${'/films/' + film.filmId}"
+                   tabindex="-1"
+                   aria-hidden="true">
+
+                    <img class="film-card-image"
+                         th:src="${'/images/image' + film.filmId + '.jpg'}"
+                         alt=""
+                         loading="lazy">
+
+                </a>
+
+                <div class="film-card-content">
+
+                    <h2>
+                        <a th:href="${'/films/' + film.filmId}"
+                           th:text="${film.title}">
+                            Film title
+                        </a>
+                    </h2>
+
+                    <p class="film-year" th:text="${film.year}">
+                        Release year
+                    </p>
+
+                    <div class="film-genres"
+                         th:if="${!#lists.isEmpty(film.genres)}">
+
+                        <span class="genre-tag"
+                              th:each="genre : ${film.genres}"
+                              th:text="${genre.name}">
+                            Genre
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </article>
+
+        </section>
+
+        <!-- Pagination -->
+        <nav class="pagination"
+             aria-label="Film catalogue pages"
+             th:if="${totalPages > 1}">
+
+            <a class="pagination-link"
+               th:if="${currentPage > 1}"
+               th:href="${'/films?page=' + (currentPage - 1) + '&per_page=' + perPage + filterQuery}">
+                &larr; Previous
+            </a>
+
+            <span class="pagination-link disabled"
+                  th:if="${currentPage <= 1}"
+                  aria-disabled="true">
+                &larr; Previous
+            </span>
+
+            <th:block th:each="pageNumber : ${#numbers.sequence(1, totalPages)}">
+
+                <a class="pagination-link"
+                   th:if="${pageNumber != currentPage}"
+                   th:href="${'/films?page=' + pageNumber + '&per_page=' + perPage + filterQuery}"
+                   th:text="${pageNumber}">
+                    1
+                </a>
+
+                <span class="pagination-link active"
+                      th:if="${pageNumber == currentPage}"
+                      aria-current="page"
+                      th:text="${pageNumber}">
+                    1
+                </span>
+
+            </th:block>
+
+            <a class="pagination-link"
+               th:if="${currentPage < totalPages}"
+               th:href="${'/films?page=' + (currentPage + 1) + '&per_page=' + perPage + filterQuery}">
+                Next &rarr;
+            </a>
+
+            <span class="pagination-link disabled"
+                  th:if="${currentPage >= totalPages}"
+                  aria-disabled="true">
+                Next &rarr;
+            </span>
+
+        </nav>
+
+        <p class="pagination-summary"
+           th:if="${total > 0}"
+           th:text="${'Showing ' + ((currentPage - 1) * perPage + 1)
+                   + '–' + (currentPage * perPage > total ? total : currentPage * perPage)
+                   + ' of ' + total + ' films'}">
+        </p>
+
+    </section>
+
+    <!-- Individual film -->
+    <section th:if="${film != null}">
+
+        <div class="page-heading">
+
+            <a class="back-link" href="/films">
+                &larr; Back to films
+            </a>
+
+            <h1 th:text="${film.title}">
+                Film title
+            </h1>
+
+            <p class="film-year" th:text="${film.year}">
+                Release year
+            </p>
+
+        </div>
+
+        <section class="film-details" aria-label="Film details">
+
+            <div class="film-poster">
+
+                <img class="film-detail-image"
+                     th:src="${'/images/image' + film.filmId + '.jpg'}"
+                     th:alt="${film.title}"
+                     loading="lazy">
+
+            </div>
+
+            <div class="film-description">
+
+                <h2>About this film</h2>
+
+                <p th:if="${film.description != null and !film.description.isBlank()}"
+                   th:text="${film.description}">
+                    Film description
+                </p>
+
+                <p th:if="${film.description == null or film.description.isBlank()}">
+                    No description is available for this film.
+                </p>
+
+            </div>
+
+            <div class="film-genres-section">
+
+                <h2>Genres</h2>
+
+                <div class="film-genres"
+                     th:if="${!#lists.isEmpty(film.genres)}">
+
+                    <span class="genre-tag"
+                          th:each="genre : ${film.genres}"
+                          th:text="${genre.name}">
+                        Genre
+                    </span>
+
+                </div>
+
+                <p th:if="${#lists.isEmpty(film.genres)}">
+                    No genres have been assigned to this film.
+                </p>
+
+            </div>
+
+        </section>
+
+        <!-- Film screenings -->
+        <section class="film-screenings-section"
+                 aria-label="Film screenings">
+
+            <div class="section-heading">
+
+                <h2>Screenings</h2>
+
+                <p>
+                    Find scheduled showings of this film.
+                </p>
+
+            </div>
+
+            <p class="empty-state"
+               th:if="${#lists.isEmpty(screenings)}">
+                No screenings are currently listed for this film.
+            </p>
+
+            <div class="film-screenings-list"
+                 th:if="${!#lists.isEmpty(screenings)}">
+
+                <article class="film-screening-card"
+                         th:each="screening : ${screenings}">
+
+                    <div class="film-screening-information">
+
+                        <h3 th:text="${screening.venue}">
+                            Screening venue
+                        </h3>
+
+                        <p>
+                            <time th:text="${screening.screeningTime}">
+                                Screening date and time
+                            </time>
+                        </p>
+
+                    </div>
+
+                    <a class="screening-link"
+                       th:href="${'/screenings/' + screening.screeningId}">
+                        View screening
+                    </a>
+
+                </article>
+
+            </div>
+
+        </section>
+
+    </section>
+
+</section>
+</body>
+</html>
