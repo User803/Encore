@@ -7,7 +7,9 @@ import com.marquee.http.Responses;
 import com.marquee.http.Router;
 import com.marquee.model.Film;
 import com.marquee.model.Page;
+import com.marquee.model.Screening;
 import com.marquee.service.FilmService;
+import com.marquee.service.ScreeningService;
 import com.marquee.web.ContentNegotiator;
 import com.marquee.web.TemplateRenderer;
 import com.sun.net.httpserver.HttpExchange;
@@ -24,19 +26,22 @@ public final class FilmHandler {
     private final FilmService filmService;
     private final ContentNegotiator contentNegotiator;
     private final TemplateRenderer templateRenderer;
+    private final ScreeningService screeningService;
 
-    public FilmHandler(FilmService filmService) {
-                this(filmService,
+    public FilmHandler(FilmService filmService, ScreeningService screeningService) {
+        this(filmService, screeningService,
                 new ContentNegotiator(),
                 new TemplateRenderer());
     }
 
     public FilmHandler(
             FilmService filmService,
+            ScreeningService screeningService,
             ContentNegotiator contentNegotiator,
             TemplateRenderer templateRenderer) {
 
         this.filmService = Objects.requireNonNull(filmService, "filmService");
+        this.screeningService = Objects.requireNonNull(screeningService, "screeningService");
         this.contentNegotiator = Objects.requireNonNull(contentNegotiator, "contentNegotiator");
         this.templateRenderer = Objects.requireNonNull(templateRenderer, "templateRenderer");
     }
@@ -147,9 +152,13 @@ public final class FilmHandler {
         }
 
         if (representation == ContentNegotiator.Representation.HTML) {
+            Page<Screening> screeningPage =
+                    screeningService.getScreeningsByFilmId(film.filmId(), 1, 100);
+
             Map<String, Object> variables = Map.of(
                     "pageTitle", film.title() + " | Encore",
-                    "film", film
+                    "film", film,
+                    "screenings", screeningPage.items()
             );
 
             String html = templateRenderer.render("films", variables);

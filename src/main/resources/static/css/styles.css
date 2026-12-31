@@ -322,6 +322,42 @@ a {
     line-height: 1.6;
 }
 
+.film-screenings-section {
+    margin-top: 2.5rem;
+}
+
+.film-screenings-section .section-heading {
+    margin-bottom: 1.25rem;
+}
+
+.film-screenings-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
+}
+
+.film-screening-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem;
+    border: 1px solid var(--border-color, #ddd);
+    border-radius: 0.75rem;
+}
+
+.film-screening-information h3 {
+    margin: 0 0 0.5rem;
+}
+
+.film-screening-information p {
+    margin: 0;
+}
+
+.screening-link {
+    align-self: flex-start;
+}
+
 /* Screening detail page */
 
 .screening-details {

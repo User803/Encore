@@ -183,6 +183,7 @@ public final class Main {
 
         new FilmHandler(
                 filmService,
+                screeningService,
                 contentNegotiator,
                 templateRenderer
         ).registerRoutes(router);

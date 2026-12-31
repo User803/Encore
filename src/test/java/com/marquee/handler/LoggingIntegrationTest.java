@@ -70,8 +70,15 @@ class LoggingIntegrationTest {
         GenreRepository genreRepository = new SqliteGenreRepository(databaseManager, tx);
         ScreeningRepository screeningRepository = new SqliteScreeningRepository(databaseManager, tx);
 
+        FilmService filmService =
+                new FilmService(filmRepository, genreRepository, log);
+
+        ScreeningService screeningService =
+                new ScreeningService(screeningRepository, filmRepository, log);
+
         Router router = new Router(log);
-        new FilmHandler(new FilmService(filmRepository, genreRepository, log)).registerRoutes(router);
+
+        new FilmHandler(filmService, screeningService).registerRoutes(router);
         new GenreHandler(new GenreService(genreRepository, log)).registerRoutes(router);
         new ScreeningHandler(new ScreeningService(screeningRepository, filmRepository, log)).registerRoutes(router);
 

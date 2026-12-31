@@ -81,7 +81,10 @@ class ApiIntegrationTest {
                 new TemplateRenderer()
         ).registerRoutes(router);
 
-        new FilmHandler(filmService).registerRoutes(router);
+        new FilmHandler(
+                filmService,
+                screeningService
+        ).registerRoutes(router);
 
         new GenreHandler(genreService).registerRoutes(router);
 
@@ -358,25 +361,100 @@ class ApiIntegrationTest {
     }
 
     @Test
-    void returnsHtmlWhenFilmHasNoDescriptionOrGenres() throws Exception {
+    void returnsHtmlWithFilmDetailsAndAssociatedScreenings() throws Exception {
+        HttpResponse<String> createdFilm = send(
+                "POST",
+                "/films",
+                "{\"title\":\"Film with screenings\",\"year\":2024,"
+                        + "\"description\":\"A film with scheduled showings.\"}"
+        );
+
+        assertEquals(201, createdFilm.statusCode());
+
+        long filmId = JsonParser.parseString(createdFilm.body())
+                .getAsJsonObject()
+                .get("film_id")
+                .getAsLong();
+
+        HttpResponse<String> firstScreening = send(
+                "POST",
+                "/screenings",
+                "{\"film_id\":" + filmId
+                        + ",\"venue\":\"Grand Cinema\","
+                        + "\"screening_time\":\"2026-11-20T19:00:00Z\"}"
+        );
+
+        assertEquals(201, firstScreening.statusCode());
+
+        long firstScreeningId = JsonParser.parseString(firstScreening.body())
+                .getAsJsonObject()
+                .get("screening_id")
+                .getAsLong();
+
+        HttpResponse<String> secondScreening = send(
+                "POST",
+                "/screenings",
+                "{\"film_id\":" + filmId
+                        + ",\"venue\":\"City Cinema\","
+                        + "\"screening_time\":\"2026-11-21T16:00:00Z\"}"
+        );
+
+        assertEquals(201, secondScreening.statusCode());
+
+        long secondScreeningId = JsonParser.parseString(secondScreening.body())
+                .getAsJsonObject()
+                .get("screening_id")
+                .getAsLong();
+
+        HttpResponse<String> response = sendWithAccept(
+                "GET",
+                "/films/" + filmId,
+                null,
+                "text/html"
+        );
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.headers().firstValue("Content-Type").orElse("")
+                .contains("text/html"));
+
+        assertTrue(response.body().contains("Film with screenings"));
+        assertTrue(response.body().contains("Grand Cinema"));
+        assertTrue(response.body().contains("City Cinema"));
+        assertTrue(response.body().contains("2026-11-20T19:00:00Z"));
+        assertTrue(response.body().contains("2026-11-21T16:00:00Z"));
+
+        assertTrue(response.body().contains("/screenings/" + firstScreeningId));
+        assertTrue(response.body().contains("/screenings/" + secondScreeningId));
+    }
+
+    @Test
+    void returnsHtmlWhenFilmHasNoDescriptionGenresOrScreenings() throws Exception {
         HttpResponse<String> created = send(
                 "POST",
                 "/films",
                 "{\"title\":\"Film without details\",\"year\":2023}"
         );
 
+        assertEquals(201, created.statusCode());
+
         long filmId = JsonParser.parseString(created.body())
                 .getAsJsonObject()
                 .get("film_id")
                 .getAsLong();
 
-        HttpResponse<String> response =
-                sendWithAccept("GET", "/films/" + filmId, null, "text/html");
+        HttpResponse<String> response = sendWithAccept(
+                "GET",
+                "/films/" + filmId,
+                null,
+                "text/html"
+        );
 
         assertEquals(200, response.statusCode());
+
         assertTrue(response.body().contains("Film without details"));
         assertTrue(response.body().contains("No description is available"));
         assertTrue(response.body().contains("No genres have been assigned"));
+        assertTrue(response.body().contains("No screenings are currently listed"));
     }
 
     @Test

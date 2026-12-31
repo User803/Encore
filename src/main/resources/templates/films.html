@@ -170,6 +170,49 @@
 
         </section>
 
+        <!-- Film screenings -->
+        <section class="film-screenings-section"
+                 aria-label="Film screenings">
+
+            <div class="section-heading">
+                <h2>Screenings</h2>
+                <p>Find scheduled showings of this film.</p>
+            </div>
+
+            <p class="empty-state"
+               th:if="${#lists.isEmpty(screenings)}">
+                No screenings are currently listed for this film.
+            </p>
+
+            <div class="film-screenings-list"
+                 th:if="${!#lists.isEmpty(screenings)}">
+
+                <article class="film-screening-card"
+                         th:each="screening : ${screenings}">
+
+                    <div class="film-screening-information">
+                        <h3 th:text="${screening.venue}">
+                            Screening venue
+                        </h3>
+
+                        <p>
+                            <time th:text="${screening.screeningTime}">
+                                Screening date and time
+                            </time>
+                        </p>
+                    </div>
+
+                    <a class="screening-link"
+                       th:href="${'/screenings/' + screening.screeningId}">
+                        View screening
+                    </a>
+
+                </article>
+
+            </div>
+
+        </section>
+
     </section>
 
 </section>
