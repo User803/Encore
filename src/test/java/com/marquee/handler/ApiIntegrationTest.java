@@ -584,6 +584,87 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void filmHtmlSearchReturnsMatchingFilms() throws Exception {
+        send("POST", "/films",
+                """
+                {
+                    "title": "Encore Search Alpha",
+                    "year": 2024
+                }
+                """);
+
+        send("POST", "/films",
+                """
+                {
+                    "title": "Different Film Beta",
+                    "year": 2023
+                }
+                """);
+
+        HttpResponse<String> response = sendWithAccept(
+                "GET",
+                "/films?title=Alpha",
+                null,
+                "text/html"
+        );
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("Encore Search Alpha"));
+        assertFalse(response.body().contains("Different Film Beta"));
+        assertTrue(response.body().contains("value=\"Alpha\""));
+    }
+
+    @Test
+    void filmHtmlSearchDisplaysEmptyStateWhenNoFilmsMatch() throws Exception {
+        HttpResponse<String> response = sendWithAccept(
+                "GET",
+                "/films?title=NoMatchingEncoreFilm",
+                null,
+                "text/html"
+        );
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("No films found."));
+        assertTrue(response.body().contains("value=\"NoMatchingEncoreFilm\""));
+    }
+
+    @Test
+    void filmHtmlSearchIsPreservedAcrossPagination() throws Exception {
+        for (int i = 1; i <= 11; i++) {
+            send("POST", "/films",
+                    """
+                    {
+                        "title": "Encore Pagination Film %d",
+                        "year": 2024
+                    }
+                    """.formatted(i));
+        }
+
+        HttpResponse<String> firstPage = sendWithAccept(
+                "GET",
+                "/films?title=Encore&per_page=10",
+                null,
+                "text/html"
+        );
+
+        assertEquals(200, firstPage.statusCode());
+        assertTrue(firstPage.body().contains(
+                "href=\"/films?page=2&amp;per_page=10&amp;title=Encore\""
+        ));
+
+        HttpResponse<String> secondPage = sendWithAccept(
+                "GET",
+                "/films?page=2&per_page=10&title=Encore",
+                null,
+                "text/html"
+        );
+
+        assertEquals(200, secondPage.statusCode());
+        assertTrue(secondPage.body().contains("Encore Pagination Film 11"));
+        assertTrue(secondPage.body().contains("value=\"Encore\""));
+    }
+
+    @Test
     void destructiveSqlInFilmTitleIsStoredAsDataAndFilmsTableRemainsAvailable()
             throws Exception {
 
