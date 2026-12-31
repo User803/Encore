@@ -95,7 +95,19 @@ public final class FilmHandler {
         if (representation == ContentNegotiator.Representation.HTML) {
             Map<String, Object> variables = Map.of(
                     "pageTitle", "Films | Encore",
-                    "films", listItems
+                    "films", listItems,
+                    "currentPage", result.page(),
+                    "totalPages", result.totalPages(),
+                    "total", result.total(),
+                    "perPage", result.perPage(),
+                    "filterQuery", query.entrySet().stream()
+                            .filter(entry -> !entry.getKey().equals("page")
+                                    && !entry.getKey().equals("per_page"))
+                            .map(entry -> "&" + entry.getKey() + "="
+                                    + java.net.URLEncoder.encode(
+                                    entry.getValue(),
+                                    java.nio.charset.StandardCharsets.UTF_8))
+                            .collect(java.util.stream.Collectors.joining())
             );
 
             String html = templateRenderer.render("films", variables);

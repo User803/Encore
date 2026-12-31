@@ -63,6 +63,62 @@
 
         </section>
 
+        <!-- Pagination -->
+        <nav class="pagination"
+             aria-label="Film catalogue pages"
+             th:if="${totalPages > 1}">
+
+            <a class="pagination-link"
+               th:if="${currentPage > 1}"
+               th:href="${'/films?page=' + (currentPage - 1) + '&per_page=' + perPage + filterQuery}">
+                &larr; Previous
+            </a>
+
+            <span class="pagination-link disabled"
+                  th:if="${currentPage <= 1}"
+                  aria-disabled="true">
+                &larr; Previous
+            </span>
+
+            <th:block th:each="pageNumber : ${#numbers.sequence(1, totalPages)}">
+
+                <a class="pagination-link"
+                   th:if="${pageNumber != currentPage}"
+                   th:href="${'/films?page=' + pageNumber + '&per_page=' + perPage + filterQuery}"
+                   th:text="${pageNumber}">
+                    1
+                </a>
+
+                <span class="pagination-link active"
+                      th:if="${pageNumber == currentPage}"
+                      aria-current="page"
+                      th:text="${pageNumber}">
+                    1
+                </span>
+
+            </th:block>
+
+            <a class="pagination-link"
+               th:if="${currentPage < totalPages}"
+               th:href="${'/films?page=' + (currentPage + 1) + '&per_page=' + perPage + filterQuery}">
+                Next &rarr;
+            </a>
+
+            <span class="pagination-link disabled"
+                  th:if="${currentPage >= totalPages}"
+                  aria-disabled="true">
+                Next &rarr;
+            </span>
+
+        </nav>
+
+        <p class="pagination-summary"
+           th:if="${total > 0}"
+           th:text="${'Showing ' + ((currentPage - 1) * perPage + 1)
+                    + '–' + (currentPage * perPage > total ? total : currentPage * perPage)
+                    + ' of ' + total + ' films'}">
+        </p>
+
     </section>
 
     <!-- Individual film -->
