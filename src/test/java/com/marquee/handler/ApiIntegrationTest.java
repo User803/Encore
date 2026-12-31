@@ -271,6 +271,40 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void filmHtmlDetailEscapesHtmlInUserProvidedTitle() throws Exception {
+        HttpResponse<String> createResponse = send(
+                "POST",
+                "/films",
+                """
+                {
+                    "title": "<b>test</b>",
+                    "year": 2024,
+                    "description": "HTML escaping test."
+                }
+                """
+        );
+
+        assertEquals(201, createResponse.statusCode());
+
+        JsonObject createdFilm = JsonParser.parseString(
+                createResponse.body()
+        ).getAsJsonObject();
+
+        long filmId = createdFilm.get("film_id").getAsLong();
+
+        HttpResponse<String> response = sendWithAccept(
+                "GET",
+                "/films/" + filmId,
+                null,
+                "text/html"
+        );
+
+        assertEquals(200, response.statusCode());
+        assertTrue(response.body().contains("&lt;b&gt;test&lt;/b&gt;"));
+        assertFalse(response.body().contains("<b>test</b>"));
+    }
+
+    @Test
     void filmHtmlPaginationLinksNavigateBetweenPagesWithoutNullSuffix() throws Exception {
         databaseInitializer.seed();
 
