@@ -99,6 +99,69 @@ class DatabaseInitializerTest {
     }
 
     @Test
+    void shouldRollbackTransactionWhenSeedingFails() throws Exception {
+        databaseInitializer.initialize();
+
+        SQLException executionException =
+                new SQLException("Seed execution failed");
+
+        boolean[] rollbackCalled = {false};
+
+        DatabaseManager failingDatabaseManager =
+                createFailingSeedDatabaseManager(
+                        executionException,
+                        null,
+                        rollbackCalled
+                );
+
+        DatabaseInitializer initializer =
+                new DatabaseInitializer(failingDatabaseManager);
+
+        SQLException thrownException = assertThrows(
+                SQLException.class,
+                initializer::seed
+        );
+
+        assertSame(executionException, thrownException);
+        assertTrue(rollbackCalled[0]);
+        assertEquals(0, thrownException.getSuppressed().length);
+    }
+
+    @Test
+    void shouldSuppressRollbackFailureWhenSeedingFails() throws Exception {
+        databaseInitializer.initialize();
+
+        SQLException executionException =
+                new SQLException("Seed execution failed");
+
+        SQLException rollbackException =
+                new SQLException("Rollback failed");
+
+        boolean[] rollbackCalled = {false};
+
+        DatabaseManager failingDatabaseManager =
+                createFailingSeedDatabaseManager(
+                        executionException,
+                        rollbackException,
+                        rollbackCalled
+                );
+
+        DatabaseInitializer initializer =
+                new DatabaseInitializer(failingDatabaseManager);
+
+        SQLException thrownException = assertThrows(
+                SQLException.class,
+                initializer::seed
+        );
+
+        assertSame(executionException, thrownException);
+        assertTrue(rollbackCalled[0]);
+
+        assertEquals(1, thrownException.getSuppressed().length);
+        assertSame(rollbackException, thrownException.getSuppressed()[0]);
+    }
+
+    @Test
     void shouldPreserveExistingRecordsWhenSeeding() throws Exception {
         databaseInitializer.initialize();
         databaseInitializer.seed();
@@ -464,6 +527,58 @@ class DatabaseInitializerTest {
 
         return new DatabaseManager(
                 tempDir.resolve("failing.db"),
+                jdbcUrl -> connection
+        );
+    }
+
+    private DatabaseManager createFailingSeedDatabaseManager(
+            SQLException executionException,
+            SQLException rollbackException,
+            boolean[] rollbackCalled) throws Exception {
+
+        Statement statement = (Statement) Proxy.newProxyInstance(
+                Statement.class.getClassLoader(),
+                new Class<?>[]{Statement.class},
+                (proxy, method, args) -> {
+                    if (method.getName().equals("execute")) {
+                        String sql = (String) args[0];
+
+                        if (sql.startsWith("PRAGMA")) {
+                            return false;
+                        }
+
+                        throw executionException;
+                    }
+
+                    return null;
+                }
+        );
+
+        Connection connection = (Connection) Proxy.newProxyInstance(
+                Connection.class.getClassLoader(),
+                new Class<?>[]{Connection.class},
+                (proxy, method, args) -> {
+
+                    if (method.getName().equals("createStatement")) {
+                        return statement;
+                    }
+
+                    if (method.getName().equals("rollback")) {
+                        rollbackCalled[0] = true;
+
+                        if (rollbackException != null) {
+                            throw rollbackException;
+                        }
+
+                        return null;
+                    }
+
+                    return null;
+                }
+        );
+
+        return new DatabaseManager(
+                tempDir.resolve("failing-seed.db"),
                 jdbcUrl -> connection
         );
     }

@@ -11,7 +11,7 @@
 
         <div class="page-heading">
             <h1>Explore films</h1>
-            <p>Discover films and explore the catalogue.</p>
+            <p>Discover films in our catalogue.</p>
         </div>
 
         <!-- Film search -->
@@ -64,6 +64,7 @@
                     <img class="film-card-image"
                          th:src="${'/images/image' + film.filmId + '.jpg'}"
                          alt=""
+                         onerror="this.onerror=null; this.src='/images/default-film.jpg';"
                          loading="lazy">
 
                 </a>
@@ -149,9 +150,13 @@
 
         <p class="pagination-summary"
            th:if="${total > 0}"
-           th:text="${'Showing ' + ((currentPage - 1) * perPage + 1)
-                   + '–' + (currentPage * perPage > total ? total : currentPage * perPage)
-                   + ' of ' + total + ' films'}">
+           th:text="${'Showing '
+               + (((currentPage - 1) * perPage + 1) > total
+                   ? total
+                   : ((currentPage - 1) * perPage + 1))
+               + '–'
+               + (currentPage * perPage > total ? total : currentPage * perPage)
+               + ' of ' + total + ' films'}">
         </p>
 
     </section>
@@ -182,6 +187,7 @@
                 <img class="film-detail-image"
                      th:src="${'/images/image' + film.filmId + '.jpg'}"
                      th:alt="${film.title}"
+                     onerror="this.onerror=null; this.src='/images/default-film.jpg';"
                      loading="lazy">
 
             </div>

@@ -78,7 +78,8 @@ class ApiIntegrationTest {
         new HomeHandler(
                 filmService,
                 screeningService,
-                new TemplateRenderer()
+                new TemplateRenderer(),
+                databaseInitializer
         ).registerRoutes(router);
 
         new FilmHandler(
@@ -202,7 +203,7 @@ class ApiIntegrationTest {
         int displayedVenues =
                 response.body().split("Homepage venue ", -1).length - 1;
 
-        assertEquals(16, displayedFilmNames);
+        assertEquals(32, displayedFilmNames);
         assertEquals(8, displayedVenues);
     }
 
