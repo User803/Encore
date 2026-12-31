@@ -1,8 +1,5 @@
 package com.marquee.handler;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.marquee.db.DatabaseInitializer;
@@ -33,6 +30,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 class ApiIntegrationTest {
 
@@ -266,6 +265,40 @@ class ApiIntegrationTest {
         assertTrue(response.body().contains("HTML integration film"));
         assertTrue(response.body().contains("2024"));
         assertTrue(response.body().contains("/films/" + filmId));
+    }
+
+    @Test
+    void filmHtmlPaginationLinksNavigateBetweenPagesWithoutNullSuffix() throws Exception {
+        databaseInitializer.seed();
+
+        HttpResponse<String> firstPage = sendWithAccept(
+                "GET",
+                "/films",
+                null,
+                "text/html"
+        );
+
+        assertEquals(200, firstPage.statusCode());
+
+        String firstPageHtml = firstPage.body();
+
+        assertTrue(firstPageHtml.contains("href=\"/films?page=2&amp;per_page=10\""));
+        assertFalse(firstPageHtml.contains("per_page=10null"));
+
+        HttpResponse<String> secondPage = sendWithAccept(
+                "GET",
+                "/films?page=2&per_page=10",
+                null,
+                "text/html"
+        );
+
+        assertEquals(200, secondPage.statusCode());
+
+        String secondPageHtml = secondPage.body();
+
+        assertTrue(secondPageHtml.contains("href=\"/films?page=1&amp;per_page=10\""));
+        assertTrue(secondPageHtml.contains("Previous"));
+        assertFalse(secondPageHtml.contains("per_page=10null"));
     }
 
     @Test
