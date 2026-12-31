@@ -18,7 +18,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.StringJoiner;
 
 public final class AppLoggerImpl implements AppLogger {
 
@@ -132,18 +131,6 @@ public final class AppLoggerImpl implements AppLogger {
             }
         }
         return detail.toString();
-    }
-
-    private String formatContext(Map<String, ?> context) {
-        StringJoiner joiner = new StringJoiner(" ");
-        for (Map.Entry<String, ?> entry : context.entrySet()) {
-            String value = String.valueOf(entry.getValue())
-                    .replace("\\", "\\\\").replace("\r", "\\r")
-                    .replace("\n", "\\n").replace("\t", "\\t")
-                    .replace("|", "\\|");
-            joiner.add(entry.getKey() + "=" + value);
-        }
-        return joiner.toString();
     }
 
     private void writeToConsole(String line) {

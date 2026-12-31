@@ -562,6 +562,26 @@ class AppLoggerImplTest {
         assertEquals(1, repository.entries.size());
     }
 
+    @Test
+    void stopsDescribingCauseChainAtMaximumDepth() {
+        Throwable cause = new RuntimeException("root");
+
+        for (int i = 0; i < 10; i++) {
+            cause = new RuntimeException("nested", cause);
+        }
+
+        Throwable deepCause = cause;
+
+        assertDoesNotThrow(() ->
+                logger.error(null, "app.crash", Map.of(), deepCause));
+
+        assertEquals(1, repository.entries.size());
+        assertEquals("RuntimeException",
+                JsonParser.parseString(repository.entries.get(0).contextJson())
+                        .getAsJsonObject()
+                        .get("error_type")
+                        .getAsString());
+    }
 
     // ---------------------------------------------------------
     // CONCURRENCY (the HTTP server runs handlers on virtual threads)

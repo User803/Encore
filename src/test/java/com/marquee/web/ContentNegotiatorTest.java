@@ -103,4 +103,49 @@ class ContentNegotiatorTest {
         assertEquals(Optional.of(ContentNegotiator.Representation.HTML),
                 negotiator.negotiate("TEXT/HTML"));
     }
+
+    @Test
+    void ignoresMalformedMediaTypes() {
+        assertTrue(negotiator.negotiate("application").isEmpty());
+        assertTrue(negotiator.negotiate("/json").isEmpty());
+        assertTrue(negotiator.negotiate("application/").isEmpty());
+    }
+
+    @Test
+    void ignoresMediaRangesThatDoNotMatchSupportedTypes() {
+        assertTrue(negotiator.negotiate("application/xml, text/plain").isEmpty());
+    }
+
+    @Test
+    void ignoresNonQualityParameters() {
+        assertEquals(
+                Optional.of(ContentNegotiator.Representation.HTML),
+                negotiator.negotiate("text/html;charset=UTF-8")
+        );
+    }
+
+    @Test
+    void ignoresInvalidQualityValues() {
+        assertTrue(negotiator.negotiate("text/html;q=invalid").isEmpty());
+    }
+
+    @Test
+    void rejectsQualityValuesOutsideValidRange() {
+        assertTrue(negotiator.negotiate("text/html;q=-0.1").isEmpty());
+        assertTrue(negotiator.negotiate("text/html;q=1.1").isEmpty());
+    }
+
+    @Test
+    void rejectsNonFiniteQualityValues() {
+        assertTrue(negotiator.negotiate("text/html;q=NaN").isEmpty());
+        assertTrue(negotiator.negotiate("text/html;q=Infinity").isEmpty());
+    }
+
+    @Test
+    void usesHighestQualityForMediaRangesWithEqualSpecificity() {
+        assertEquals(
+                Optional.of(ContentNegotiator.Representation.HTML),
+                negotiator.negotiate("text/html;q=0.2, text/html;q=0.9")
+        );
+    }
 }
