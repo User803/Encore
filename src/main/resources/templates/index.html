@@ -26,25 +26,34 @@
       <a href="/films">View all films &rarr;</a>
     </div>
 
-    <div class="film-grid" th:if="${!films.isEmpty()}">
+    <div class="film-catalogue" th:if="${!films.isEmpty()}">
       <article class="film-card" th:each="film : ${films}">
-        <a th:href="${'/films/' + film.filmId}">
+
+        <a class="film-card-image-link"
+           th:href="${'/films/' + film.filmId}">
           <img class="film-card-image"
                th:src="${'/images/image' + film.filmId + '.jpg'}"
                th:alt="${film.title}"
+               onerror="this.onerror=null; this.src='/images/default-film.jpg';"
                loading="lazy">
-
-          <div class="film-card-content">
-            <h3 th:text="${film.title}">Film title</h3>
-            <p th:text="${film.year}">Release year</p>
-
-            <div class="film-genres"
-                 th:if="${!film.genres.isEmpty()}">
-                            <span th:each="genre : ${film.genres}"
-                                  th:text="${genre.name}">Genre</span>
-            </div>
-          </div>
         </a>
+
+        <div class="film-card-content">
+          <h2>
+            <a th:href="${'/films/' + film.filmId}"
+               th:text="${film.title}">Film title</a>
+          </h2>
+
+          <p class="film-year" th:text="${film.year}">Release year</p>
+
+          <div class="film-genres"
+               th:if="${!film.genres.isEmpty()}">
+            <span class="genre-tag"
+                  th:each="genre : ${film.genres}"
+                  th:text="${genre.name}">Genre</span>
+          </div>
+        </div>
+
       </article>
     </div>
 
@@ -64,22 +73,32 @@
       <a href="/screenings">View all screenings &rarr;</a>
     </div>
 
-    <div class="screening-grid" th:if="${!screenings.isEmpty()}">
+    <div class="screening-catalogue" th:if="${!screenings.isEmpty()}">
       <article class="screening-card"
                th:each="screening : ${screenings}">
 
-        <a th:href="${'/screenings/' + screening.screeningId}">
+        <a class="screening-card-image-link"
+           th:href="${'/screenings/' + screening.screeningId}">
           <img class="screening-card-image"
                th:src="${'/images/image' + screening.filmId + '.jpg'}"
                th:alt="${screening.filmTitle}"
+               onerror="this.onerror=null; this.src='/images/default-film.jpg';"
                loading="lazy">
-
-          <div class="screening-card-content">
-            <h3 th:text="${screening.filmTitle}">Film title</h3>
-            <p th:text="${screening.venue}">Venue</p>
-            <p th:text="${screening.screeningTime}">Screening time</p>
-          </div>
         </a>
+
+        <div class="screening-card-content">
+          <h2>
+            <a th:href="${'/screenings/' + screening.screeningId}"
+               th:text="${screening.filmTitle}">Film title</a>
+          </h2>
+
+          <p class="screening-venue"
+             th:text="${screening.venue}">Venue</p>
+
+          <p class="screening-time"
+             th:text="${screening.screeningTime}">Screening time</p>
+        </div>
+
       </article>
     </div>
 

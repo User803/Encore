@@ -30,6 +30,7 @@
           <img class="screening-card-image"
                th:src="${'/images/image' + screening.filmId + '.jpg'}"
                alt=""
+               onerror="this.onerror=null; this.src='/images/default-film.jpg';"
                loading="lazy">
         </a>
 
@@ -75,6 +76,7 @@
         <img class="screening-detail-image"
              th:src="${'/images/image' + screening.filmId + '.jpg'}"
              th:alt="${screening.filmTitle}"
+             onerror="this.onerror=null; this.src='/images/default-film.jpg';"
              loading="lazy">
       </div>
 
